@@ -10,10 +10,11 @@ spec:
   template:
     metadata:
       annotations:
-        # Analysis jobs and rate limiters live in process memory, so run exactly one instance.
-        autoscaling.knative.dev/minScale: "1"
+        # Analysis jobs and rate limiters live in process memory, so never run more than one instance.
+        # Scales to zero when idle so an unused service costs nothing; jobs started in the background
+        # may stall while no request is open (untested).
+        autoscaling.knative.dev/minScale: "0"
         autoscaling.knative.dev/maxScale: "1"
-        run.googleapis.com/cpu-throttling: "false"
     spec:
       containerConcurrency: 20
       timeoutSeconds: 300

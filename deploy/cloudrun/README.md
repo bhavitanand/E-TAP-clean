@@ -1,5 +1,7 @@
 # Deploying E-TAP to Google Cloud Run
 
+**Optional and unused.** The team decided on 2026-10-25 not to deploy here: Cloud Run needs a billing account with a card, there is no hard spending cap, and the API has no login. The hosted app runs on Render and Vercel. These files were never built or run; use them only if you accept that.
+
 Two services: `etap-api` (FastAPI, built from `backend/Dockerfile`) and `etap-web` (the React dashboard served by nginx). The database stays on MongoDB Atlas.
 
 ## One-time setup

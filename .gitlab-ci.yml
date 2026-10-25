@@ -1,6 +1,6 @@
 # E-TAP pipeline. Stages follow the software lifecycle: verify, secure, package, release.
-# Deploy needs these CI/CD variables (Settings > CI/CD > Variables, masked): GCP_PROJECT_ID, GCP_SA_KEY
-# (a service-account key JSON). Without them the deploy jobs do not appear.
+# The hosted app runs on Render (API) and Vercel (dashboard). To enable the deploy job, add a masked CI/CD
+# variable RENDER_DEPLOY_HOOK_URL (Render service > Settings > Deploy Hook). Without it the job does not appear.
 
 stages:
   - verify
@@ -16,7 +16,6 @@ include:
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.cache/npm"
-  REGION: us-central1
 
 default:
   interruptible: true
@@ -81,40 +80,26 @@ secret_detection:
 gemnasium-python-dependency_scanning:
   stage: test
 
-build-images:
+# Proves the API image still builds. Nothing is pushed anywhere.
+build-image:
   stage: package
-  image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
-  rules:
-    - if: $GCP_PROJECT_ID && $GCP_SA_KEY && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
   script:
-    - echo "$GCP_SA_KEY" | gcloud auth activate-service-account --key-file=-
-    - gcloud config set project "$GCP_PROJECT_ID"
-    - gcloud builds submit backend --tag "$REGION-docker.pkg.dev/$GCP_PROJECT_ID/etap/etap-api:$CI_COMMIT_SHORT_SHA"
+    - docker build -t etap-api:$CI_COMMIT_SHORT_SHA backend
 
-deploy-staging:
-  stage: release
-  image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
-  needs: [build-images]
-  environment:
-    name: staging
-  rules:
-    - if: $GCP_PROJECT_ID && $GCP_SA_KEY && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-  script:
-    - echo "$GCP_SA_KEY" | gcloud auth activate-service-account --key-file=-
-    - gcloud config set project "$GCP_PROJECT_ID"
-    - gcloud run deploy etap-api-staging --image "$REGION-docker.pkg.dev/$GCP_PROJECT_ID/etap/etap-api:$CI_COMMIT_SHORT_SHA" --region "$REGION" --allow-unauthenticated --memory 2Gi --max-instances 1 --port 8080
-
-# Production is a manual step: a person (or an approved agent run) presses play.
+# Production is a manual step: a person (or an approved agent run) presses play. Render rebuilds from the repository.
 deploy-production:
   stage: release
-  image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
-  needs: [deploy-staging]
+  image: curlimages/curl:8.10.1
+  needs: [build-image]
   environment:
     name: production
   when: manual
   rules:
-    - if: $GCP_PROJECT_ID && $GCP_SA_KEY && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $RENDER_DEPLOY_HOOK_URL && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
-    - echo "$GCP_SA_KEY" | gcloud auth activate-service-account --key-file=-
-    - gcloud config set project "$GCP_PROJECT_ID"
-    - gcloud run deploy etap-api --image "$REGION-docker.pkg.dev/$GCP_PROJECT_ID/etap/etap-api:$CI_COMMIT_SHORT_SHA" --region "$REGION" --allow-unauthenticated --memory 2Gi --max-instances 1 --port 8080
+    - curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
