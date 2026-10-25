@@ -18,7 +18,7 @@ from sandbox.ecs_convert import sample_tree_events, to_ecs  # noqa: E402
 from sandbox.rule_engine import Rule, evaluate, load_rules  # noqa: E402
 
 RULES_DIR = PROJECT_ROOT / "backend" / "sandbox" / "rules"
-EXPECTED_COUNT = 51
+MIN_RULES = 51  # the original set; new rules only add to it
 TECHNIQUE = re.compile(r"^T\d{4}(\.\d{3})?$")
 
 
@@ -30,11 +30,12 @@ class RuleSetTests(unittest.TestCase):
     def test_every_rule_loads_and_none_are_skipped(self):
         rules, skipped = load_rules(str(RULES_DIR))
         self.assertEqual(skipped, {}, f"rules the engine cannot evaluate: {skipped}")
-        self.assertEqual(len(rules), EXPECTED_COUNT)
+        self.assertGreaterEqual(len(rules), MIN_RULES)
 
     def test_ids_are_unique_and_sequential(self):
         ids = [tomllib.loads(p.read_text(encoding="utf-8"))["rule"]["id"] for p in rule_files()]
-        self.assertEqual(sorted(ids), [f"etap-{i:03d}" for i in range(1, EXPECTED_COUNT + 1)])
+        self.assertGreaterEqual(len(ids), MIN_RULES)
+        self.assertEqual(sorted(ids), [f"etap-{i:03d}" for i in range(1, len(ids) + 1)])
 
     def test_every_rule_is_ours_and_documented(self):
         for path in rule_files():
@@ -66,7 +67,7 @@ class RuleSetTests(unittest.TestCase):
                 total += 1
                 with self.subTest(rule=d["rule"]["id"], test=t["name"]):
                     self.assertEqual(rule.matches(t["event"]), t["expect"] == "match")
-        self.assertGreater(total, EXPECTED_COUNT * 2)
+        self.assertGreater(total, MIN_RULES * 2)
 
     def test_a_malicious_event_for_one_rule_is_found_by_the_whole_set(self):
         rules, _ = load_rules(str(RULES_DIR))

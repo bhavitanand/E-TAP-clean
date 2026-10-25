@@ -51,7 +51,8 @@ prompts:
         that must match and one that must not match.
         Then run: cd backend && python -m pytest tests/test_sandbox_rules.py -q
         Fix the rule until that passes. Do not edit any other rule or any Python file.
-        Finish with a short summary: the rule id, what it detects, the tests, and anything you are unsure about.
+        Finish with a short summary: the rule id, what it detects, the tests, and anything you are unsure about,
+        and note that the rule counts in backend/sandbox/rules/README.md need a refresh.
       user: |
         {{goal}}
     params:

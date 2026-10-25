@@ -11,10 +11,22 @@ E-TAP's behaviour rules (`backend/sandbox/rules/*.toml`) are small, testable fil
 4. **reviewer** (agent) checks originality, test quality and over-broad matching, and posts its verdict on the merge request.
 5. Merge builds the API image; production deploy (Render) is a manual play button.
 
-Files: `.gitlab/duo/flows/detection-engineer.yaml` (flow), `.gitlab-ci.yml` (pipeline), `deploy/cloudrun/` (deployment).
+Files: `.gitlab/duo/flows/detection-engineer.yaml` (flow), `.gitlab-ci.yml` (pipeline).
+
+## Refocus on "life after code" (added after reading the contributors page)
+The challenge is automating what happens after the code is written. Writing a rule is closer to creating code, so it stays as one flow that feeds the loop, and three flows were added for the later stages:
+
+| Flow | Trigger | Stage | What it does |
+| --- | --- | --- | --- |
+| `mr-reviewer` | assigned as reviewer | verify, govern | Reviews a merge request, runs the matching tests, posts a verdict with what it did not check. |
+| `pipeline-triage` | pipeline event | verify, release | Finds the failing job, explains the cause, posts the smallest fix as an MR note. |
+| `incident-responder` | assigned to an "E-TAP is down" issue | monitor | Runs read-only `/health` and `/ready` checks, follows `docs/incident-runbook.md`, comments in plain words. |
+| `detection-engineer` | assigned to a sample issue | create | Writes one original rule with tests. |
+
+Also: `skills/etap-detection-rules/SKILL.md` (project skill that teaches agents our rule format), `mcp_server/` and `.gitlab/duo/mcp.json` (E-TAP as a tool). `backend/tests/test_duo_files.py` checks the flows' wiring locally; it cannot prove a flow runs in GitLab.
 
 ## Lifecycle stages touched (of nine)
-plan (issue), create (rule and MR), verify (tests), secure (scanners), package (image), release (staging, then production), configure (Cloud Run settings as code), monitor (`/health`, `/ready` probes), govern (human approval before production, MIT-only rule policy in the prompt). Monitor and govern are the thinnest and need work if we want to claim all nine.
+plan (issue), create (rule and MR), verify (tests, MR review, failure triage), package (image build), secure (scanners), release (manual Render deploy), configure (pipeline and flows as code), monitor (probes and the incident responder; GitLab Observability is optional and free in the provisioned subgroup), govern (human approval before production, read-only incident flow, MIT-only rule policy). All nine are touched, but only on paper until the flows run in GitLab.
 
 ## Autonomy level
 Recommended: **Supervised** (a human merges and presses production). Hands-off would need the agent to merge and promote on its own when the pipeline is green. That is possible but riskier to demonstrate; decide after the first real run.

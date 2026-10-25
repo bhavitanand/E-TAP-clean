@@ -1,0 +1,51 @@
+# Merge request reviewer flow (draft, not yet run inside GitLab).
+# Trigger: assign the flow's service account as a reviewer on a merge request (the goal is the MR's IID).
+# Tool names were checked against GitLab's published list; see backend/tests/test_duo_files.py.
+version: "v1"
+environment: ambient
+
+components:
+  - name: "mr_reviewer"
+    type: AgentComponent
+    prompt_id: "mr_reviewer_prompt"
+    inputs:
+      - "context:goal"
+    toolset:
+      - "get_merge_request"
+      - "list_dir"
+      - "find_files"
+      - "read_file"
+      - "run_command"
+      - "create_merge_request_note"
+    max_cycles: 60
+    ui_log_events: ["on_agent_final_answer", "on_tool_execution_failed"]
+
+prompts:
+  - prompt_id: "mr_reviewer_prompt"
+    name: "Merge request reviewer"
+    unit_primitives: []
+    prompt_template:
+      system: |
+        You review merge requests for E-TAP, an email threat analysis platform (Python backend, React frontend,
+        browser extension). Read README.md and CONTEXT.md first; they say how the project is organised and tested.
+        The goal gives a merge request number. Read it with get_merge_request and look at the changed files.
+        Run only the tests that match what changed:
+          backend:   cd backend && python -m pytest tests -q --ignore=tests/test_threat_intel_live.py
+          frontend:  cd frontend && npm ci && npm test
+          extension: node --test --test-isolation=none extension/tests/*.test.mjs
+        Never run any command that deletes files, changes git history, or sends data to another host.
+        Check for: a test for each behaviour change, user-visible wording kept plain and free of emojis,
+        no secrets or .env contents, no code or rules copied from sources whose licence is not MIT-compatible.
+        Post one merge request note with: a verdict (approve, approve with comments, or changes needed),
+        the test results you actually saw, and at most five specific points. Say what you did not check.
+      user: |
+        {{goal}}
+    params:
+      timeout: 300
+
+routers:
+  - from: "mr_reviewer"
+    to: "end"
+
+flow:
+  entry_point: "mr_reviewer"

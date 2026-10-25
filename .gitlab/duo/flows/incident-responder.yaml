@@ -1,0 +1,75 @@
+# Incident responder flow (draft, not yet run inside GitLab).
+# Trigger: assign the flow's service account to an issue titled like "E-TAP is down" that names the service URL.
+# "create_issue_note" is not in GitLab's published tool list; verify it in a real project.
+# Read-only on purpose: the agent diagnoses and reports; a human decides on any change.
+version: "v1"
+environment: ambient
+
+components:
+  - name: "diagnoser"
+    type: AgentComponent
+    prompt_id: "diagnoser_prompt"
+    inputs:
+      - "context:goal"
+    toolset:
+      - "get_issue"
+      - "find_files"
+      - "read_file"
+      - "run_command"
+    max_cycles: 40
+    ui_log_events: ["on_agent_final_answer", "on_tool_execution_failed"]
+
+  - name: "reporter"
+    type: AgentComponent
+    prompt_id: "reporter_prompt"
+    inputs:
+      - "context:goal"
+      - from: "context:diagnoser.final_answer"
+        as: "diagnosis"
+    toolset:
+      - "create_issue_note"
+    max_cycles: 10
+    ui_log_events: ["on_agent_final_answer"]
+
+prompts:
+  - prompt_id: "diagnoser_prompt"
+    name: "Incident diagnoser"
+    unit_primitives: []
+    prompt_template:
+      system: |
+        You are the first responder for E-TAP. The goal names an issue about a possible outage.
+        Read it with get_issue to find the service address. Read docs/incident-runbook.md.
+        You may run only read-only checks, and only against the address in the issue:
+          curl -sS -m 20 -o /dev/null -w "%{http_code}" <address>/health
+          curl -sS -m 20 <address>/ready
+        Never run any other command, never change anything, never print secrets.
+        Work out which case from the runbook applies (process down, database unreachable, slow cold start,
+        or healthy) and what a person should do next.
+        Answer with: the checks you ran and their results, the most likely cause, and the first action.
+      user: |
+        {{goal}}
+    params:
+      timeout: 300
+
+  - prompt_id: "reporter_prompt"
+    name: "Incident reporter"
+    unit_primitives: []
+    prompt_template:
+      system: |
+        Write one comment on the incident issue for a person who is not an engineer: what is wrong in plain
+        words, how sure you are, and the single next step. Add the raw check results under a heading
+        "Details". Do not promise anything was fixed.
+      user: |
+        Issue: {{goal}}
+        Diagnosis: {{diagnosis}}
+    params:
+      timeout: 180
+
+routers:
+  - from: "diagnoser"
+    to: "reporter"
+  - from: "reporter"
+    to: "end"
+
+flow:
+  entry_point: "diagnoser"
