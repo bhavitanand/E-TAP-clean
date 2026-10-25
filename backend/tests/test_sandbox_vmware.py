@@ -35,6 +35,7 @@ class FakeVmrun:
         self.running = False
         self.snapshots = ["clean"]
         self.login_ok = True
+        self.start_fails = False            # vmrun start answers "Unknown error", as seen on a real install
         self.tools_ready_after = 0          # runProgramInGuest probes that fail before the guest answers
         self.guest_root = guest_root
         self._probes = 0
@@ -62,6 +63,8 @@ class FakeVmrun:
             self.running = False
             return ok()
         if verb == "start":
+            if self.start_fails:
+                return subprocess.CompletedProcess(cmd, 255, "Error: Unknown error", "")
             self.running = True
             return ok()
         if verb == "revertToSnapshot":
@@ -153,6 +156,11 @@ class VmrunCommandTests(unittest.TestCase):
         starts = [c for c in self.fake.calls if len(c) > 7 and c[7] == "start"]
         self.vm.start()
         self.assertEqual(len([c for c in self.fake.calls if len(c) > 7 and c[7] == "start"]), len(starts))
+
+    def test_an_unknown_error_on_start_names_the_likely_cause(self):
+        self.fake.start_fails = True
+        with self.assertRaisesRegex(VMwareError, "VMware Authorization Service"):
+            self.vm.start()
 
     def test_running_matches_paths_regardless_of_case_and_slashes(self):
         self.fake.running = True

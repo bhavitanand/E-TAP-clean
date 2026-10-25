@@ -31,6 +31,15 @@ The read-only parts were tried against the real machine, which has VMware Workst
 - **`vmrun` itself could not be run:** Workstation is installed on a `D:` drive that was not connected at the time, so `vmrun` was unreachable. That remains the main open item.
 - A `.vmx` has no `isolation.tools.*` entries until they are set in the VM's settings, so a missing entry is treated as "not isolated" on purpose.
 
+## The live attempt (stopped, test VM removed)
+A throwaway VM was built from the "Fresh Install" snapshot disk of the lab VM and run headless through the agent's code. It got as far as proving several things and then ran out of road:
+- **Worked on real VMware:** finding `vmrun` through the registry, reading its version, listing running VMs and snapshots, discovering the VM and reading its real `.vmx`, a headless start (`vmrun start … nogui`), VMware Tools reporting `running`, and a rejected login being reported as a rejected login (not as a slow boot).
+- **A bad error message, now improved:** `vmrun start` answered only "Unknown error" while VMware's authorization service was not running (its drive had just been reconnected). The agent now names that likely cause.
+- **Blank passwords cannot be used:** the lab VM signs in automatically with no password, and VMware's guest commands need a real password. A local account with a password has to be created inside the VM first. The agent's rejection message already says so.
+- **Slow storage breaks it:** with the VM on a USB hard drive (about 0.22 s per disk operation) Tools heartbeats timed out and guest commands hung, so the agent's waits ran out. The README now says to keep the VM on an SSD.
+- **Closing the VM's window suspends it** by default, which silently stopped one run; do not close the window of a VM an agent is using.
+- **Not completed:** the guest commands, the PowerShell output wrapper, the Sysmon install and a full job were never reached on real VMware because the test was stopped to protect free space on the SSD. They remain covered by the stand-in tests only.
+
 ## Not verified
 - **Never run against a real VMware VM.** Things only a real run can confirm: whether a snapshot taken while running resumes the way `start` expects, how long VMware Tools take to answer, that `runProgramInGuest` with a hidden-window PowerShell behaves as in the stand-in, and that the Guest Isolation settings are stored under the `.vmx` keys the check reads (`isolation.tools.copy.disable`, `paste`, `dnd`; `ethernetN.startConnected`; `sharedFolderN.present`).
 - Windows 10 guests and Hyper-V hosts with VMware are untested, as before.

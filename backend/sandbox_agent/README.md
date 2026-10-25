@@ -53,6 +53,9 @@ Options:
 
 Settings are saved in `%APPDATA%\E-TAP Sandbox Agent\config.json`.
 
+## Keep the VM on a fast disk
+Put the VM's files on an SSD, not a USB or external hard drive. On a slow disk Windows inside the VM freezes for a minute at a time, VMware Tools stop answering, and the agent's waits run out ("Guest did not become ready"). One real test on an external USB drive showed about 0.2 seconds per disk operation and exactly that failure. If `vmrun` says "Unknown error" when starting a VM, check that the **VMware Authorization Service** is running in Windows Services and that the drive VMware is installed on is connected.
+
 ## Limits
 - Up to 3 attachments per email, 10 MB each. Script and executable types are opened first, and ZIP members are opened one by one.
 - Office documents and anything that waits for a click usually come back **inconclusive**: nothing clicks inside the document yet.

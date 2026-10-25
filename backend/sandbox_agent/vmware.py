@@ -190,7 +190,17 @@ class VMware:
         if self.running():
             return
         logger.info("Starting VM '%s' without a window", self.vm)
-        self._run("start", self.vm, "nogui", timeout=240)
+        try:
+            self._run("start", self.vm, "nogui", timeout=240)
+        except VMwareError as exc:
+            if "unknown error" in str(exc).lower():
+                # vmrun's own message says nothing. Seen when VMware's authorization service was not
+                # running (for example its drive was not connected when Windows started).
+                raise VMwareError(
+                    "VMware could not start the VM (vmrun only said 'Unknown error'). Check that the "
+                    "'VMware Authorization Service' is running in Windows Services and that the drive VMware is "
+                    "installed on is connected, then try again.") from None
+            raise
 
     def wait_ready(self, limit: int = 240) -> bool:
         """Wait until VMware Tools answer and Windows accepts the guest login."""

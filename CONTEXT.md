@@ -191,7 +191,7 @@ E-TAP/
 │   │   ├── repository.py     every read/write
 │   │   └── schema.py         collection names + indexes
 │   ├── eval/                 labelled-corpus evaluation harness (+ results/)
-│   └── tests/                36 pytest files, 269 tests (all pass)
+│   └── tests/                36 pytest files, 270 tests (all pass)
 ├── frontend/                 React 18 + Vite (see §11)
 ├── extension/                Gmail Manifest V3 extension (see §12)
 ├── docs/
