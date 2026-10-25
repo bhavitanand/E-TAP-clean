@@ -18,6 +18,7 @@ PUBLISHED_TOOLS = {
     "read_file", "create_file_with_contents", "edit_file", "list_dir", "find_files",
     "get_repository_file", "get_repository_files", "list_repository_tree",
     "get_issue", "create_issue", "get_merge_request", "create_merge_request_note", "run_command",
+    "list_merge_request_diffs",  # appears in the flow editor's own template
 }
 # Not in the published list; each needs checking against a real project once GitLab access exists.
 UNVERIFIED_TOOLS = {"get_pipeline_failing_jobs", "create_issue_note"}
@@ -67,7 +68,7 @@ class FlowFileTests(unittest.TestCase):
                         if match:
                             self.assertIn(match.group(1), names)
                         else:
-                            self.assertEqual(ref, "context:goal")
+                            self.assertIn(ref, {"context:goal", "context:project_id"})
 
     def test_prompt_placeholders_match_inputs(self):
         for path in FLOWS:

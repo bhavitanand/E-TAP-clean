@@ -11,6 +11,8 @@ components:
     prompt_id: "rule_writer_prompt"
     inputs:
       - "context:goal"
+      - from: "context:project_id"
+        as: "project_id"
     toolset:
       - "get_issue"
       - "find_files"
@@ -54,7 +56,8 @@ prompts:
         Finish with a short summary: the rule id, what it detects, the tests, and anything you are unsure about,
         and note that the rule counts in backend/sandbox/rules/README.md need a refresh.
       user: |
-        {{goal}}
+        Project ID: {{project_id}}
+        Goal: {{goal}}
     params:
       timeout: 300
 
