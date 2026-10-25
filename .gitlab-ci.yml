@@ -1,0 +1,120 @@
+# E-TAP pipeline. Stages follow the software lifecycle: verify, secure, package, release.
+# Deploy needs these CI/CD variables (Settings > CI/CD > Variables, masked): GCP_PROJECT_ID, GCP_SA_KEY
+# (a service-account key JSON). Without them the deploy jobs do not appear.
+
+stages:
+  - verify
+  - test
+  - package
+  - release
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+  - template: Security/Dependency-Scanning.gitlab-ci.yml
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.cache/npm"
+  REGION: us-central1
+
+default:
+  interruptible: true
+
+backend-tests:
+  stage: verify
+  image: python:3.11-slim
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends tesseract-ocr libzbar0 && rm -rf /var/lib/apt/lists/*
+    - pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+  script:
+    - cd backend
+    - python -m pytest tests -q --ignore=tests/test_threat_intel_live.py --junitxml=report.xml
+  variables:
+    USE_FAKE_DB: "1"
+  cache:
+    key: pip
+    paths: [.cache/pip]
+  artifacts:
+    when: always
+    reports:
+      junit: backend/report.xml
+
+frontend-tests:
+  stage: verify
+  image: node:22-slim
+  script:
+    - cd frontend
+    - npm ci
+    - npm test
+    - npx vite build
+  cache:
+    key: npm
+    paths: [.cache/npm]
+  artifacts:
+    paths: [frontend/dist]
+    expire_in: 1 week
+
+extension-tests:
+  stage: verify
+  image: node:22-slim
+  script:
+    - node --test --test-isolation=none extension/tests/*.test.mjs
+
+# Every detection rule carries its own test cases; this runs only those, so a rule change is judged on its own.
+detection-rules:
+  stage: test
+  image: python:3.11-slim
+  rules:
+    - changes: ["backend/sandbox/rules/**/*", "backend/sandbox/rule_engine.py", "backend/sandbox/ecs_convert.py"]
+  before_script:
+    - pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+  script:
+    - cd backend
+    - python -m pytest tests/test_sandbox_rules.py -q
+
+# The built-in scanners above run in the test stage; keep their findings visible on merge requests.
+sast:
+  stage: test
+secret_detection:
+  stage: test
+gemnasium-python-dependency_scanning:
+  stage: test
+
+build-images:
+  stage: package
+  image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+  rules:
+    - if: $GCP_PROJECT_ID && $GCP_SA_KEY && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - echo "$GCP_SA_KEY" | gcloud auth activate-service-account --key-file=-
+    - gcloud config set project "$GCP_PROJECT_ID"
+    - gcloud builds submit backend --tag "$REGION-docker.pkg.dev/$GCP_PROJECT_ID/etap/etap-api:$CI_COMMIT_SHORT_SHA"
+
+deploy-staging:
+  stage: release
+  image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+  needs: [build-images]
+  environment:
+    name: staging
+  rules:
+    - if: $GCP_PROJECT_ID && $GCP_SA_KEY && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - echo "$GCP_SA_KEY" | gcloud auth activate-service-account --key-file=-
+    - gcloud config set project "$GCP_PROJECT_ID"
+    - gcloud run deploy etap-api-staging --image "$REGION-docker.pkg.dev/$GCP_PROJECT_ID/etap/etap-api:$CI_COMMIT_SHORT_SHA" --region "$REGION" --allow-unauthenticated --memory 2Gi --max-instances 1 --port 8080
+
+# Production is a manual step: a person (or an approved agent run) presses play.
+deploy-production:
+  stage: release
+  image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+  needs: [deploy-staging]
+  environment:
+    name: production
+  when: manual
+  rules:
+    - if: $GCP_PROJECT_ID && $GCP_SA_KEY && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - echo "$GCP_SA_KEY" | gcloud auth activate-service-account --key-file=-
+    - gcloud config set project "$GCP_PROJECT_ID"
+    - gcloud run deploy etap-api --image "$REGION-docker.pkg.dev/$GCP_PROJECT_ID/etap/etap-api:$CI_COMMIT_SHORT_SHA" --region "$REGION" --allow-unauthenticated --memory 2Gi --max-instances 1 --port 8080
