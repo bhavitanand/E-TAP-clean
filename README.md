@@ -221,7 +221,7 @@ Double-click `start-agent.cmd`; it goes straight to *Your sandbox: online*. Then
 ### Good to know
 - **Limits:** up to 3 attachments per email, 10 MB each. Scripts and programs are opened first. ZIP files are unpacked and their files opened one by one.
 - **Documents:** nothing clicks inside documents yet, so Office files and PDFs that wait for a click usually come back inconclusive.
-- **Rule coverage:** 36 of the 164 bundled behaviour rules can be evaluated today.
+- **Rule coverage:** 51 original behaviour rules (MIT licensed, all evaluable, each with its own tests) covering nine ATT&CK tactics; the list and how they were written are in [`backend/sandbox/rules/README.md`](backend/sandbox/rules/README.md).
 - **Agent window:** the agent runs only while its window is open. There is no background service or Windows auto-start yet.
 - **Problems:**
   - Run `start-agent.cmd check` to see whether the VM is isolated and set up, and what to fix.
@@ -298,7 +298,7 @@ Development notes and iterations/   Research, decisions and the history of how t
 
 ## Limitations
 
-- Dynamic analysis needs your own VirtualBox VM and the agent; nothing clicks inside documents yet, so Office files and click-triggered PDFs are often inconclusive, and only 36 of the 164 bundled behaviour rules can be evaluated so far.
+- Dynamic analysis needs your own VirtualBox VM and the agent; nothing clicks inside documents yet, so Office files and click-triggered PDFs are often inconclusive, and the 51 bundled behaviour rules only see what Sysmon in your VM logs (some need extra Sysmon event types switched on).
 - The Gmail extension uses Gmail's web endpoints, not the official Gmail API.
 
 ## License
