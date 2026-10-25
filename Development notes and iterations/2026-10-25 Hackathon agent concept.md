@@ -19,10 +19,10 @@ plan (issue), create (rule and MR), verify (tests), secure (scanners), package (
 ## Autonomy level
 Recommended: **Supervised** (a human merges and presses production). Hands-off would need the agent to merge and promote on its own when the pipeline is green. That is possible but riskier to demonstrate; decide after the first real run.
 
-## Open decisions for the team
-- Supervised or Hands-off?
-- Do we also expose E-TAP analysis to Duo agents through an MCP server (a second agent that triages a sample by calling our API)? Strong fit for the "MCP clients" requirement, extra work.
-- Who holds the Google Cloud project and billing for the live URL?
+## Decisions (taken by Bhavit, who was authorised by the team on 2026-10-25)
+- **Supervised.** A human merges and approves production. It demos reliably in under three minutes and the approval gate is the governance story. Hands-off stays a stretch goal only after a clean real run.
+- **MCP server: yes.** `mcp_server/` exposes `analyze_email`, `get_report` and `list_detection_rules` to Duo agents; `.gitlab/duo/mcp.json` registers it. It is local, tested, and covers the MCP-client requirement.
+- **Google Cloud project: Bhavit's account**, deployed with `deploy/cloudrun/deploy.sh`.
 
 ## Not verified
 - The flow has never run in GitLab (account approval pending). It follows the published v1 schema; the tool names `create_merge_request_note` and `run_command` were in GitLab's published list, but whether the flow can open a merge request itself is unknown, so the writer currently leaves the change for a person or the trigger to turn into an MR.

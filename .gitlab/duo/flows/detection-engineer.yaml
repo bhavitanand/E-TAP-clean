@@ -45,6 +45,7 @@ prompts:
         The goal names an issue. Read it with get_issue.
         Behaviour rules live in backend/sandbox/rules/*.toml and are documented in backend/sandbox/rules/README.md.
         Read that README and two existing rules before writing anything.
+        If the E-TAP tools are available, call list_detection_rules first to avoid duplicating an existing rule.
         Write exactly one new rule, original and described in your own words (never copy rules from other collections).
         Pick the next free id (etap-NNN), give it a severity of high or medium, and include at least one [[tests]] case
         that must match and one that must not match.
