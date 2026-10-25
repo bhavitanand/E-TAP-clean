@@ -1,10 +1,8 @@
 # Contributing to E-TAP
 
-Thanks for helping. This page covers how to run the tests and how to propose a change.
-
 ## Running the tests
 
-The commands below are the same ones the pipeline in `.gitlab-ci.yml` runs.
+The commands below are the ones the pipeline in `.gitlab-ci.yml` runs.
 
 **Backend** (Python 3.11). The tests need `tesseract-ocr` and `libzbar0` installed on your system.
 
