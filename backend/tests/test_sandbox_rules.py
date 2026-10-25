@@ -78,6 +78,20 @@ class RuleSetTests(unittest.TestCase):
         rules, _ = load_rules(str(RULES_DIR))
         self.assertIn("etap-002", {r.id for r in rules})
 
+    def test_severity_tiers(self):
+        rules, _ = load_rules(str(RULES_DIR))
+        by_id = {r.id: r for r in rules}
+        high = {r.id for r in rules if "kill_process" in r.actions}
+        # Only one action exists, so a rule is either prevention-grade (score floor 85) or review-level (65).
+        for r in rules:
+            self.assertLessEqual(set(r.actions), {"kill_process"}, r.id)
+        # Behaviour that is rarely benign from an attachment stays prevention-grade ...
+        self.assertTrue({"etap-001", "etap-002", "etap-003", "etap-004", "etap-005"} <= high)
+        # ... while a DNS lookup or a Run-key write by an unlisted program is only worth a look.
+        for rule_id in ("etap-006", "etap-007"):
+            self.assertNotIn(rule_id, high, by_id[rule_id].name)
+        self.assertTrue(high and len(high) < len(rules), "both tiers must exist")
+
 
 def sysmon(eid, **fields):
     from xml.sax.saxutils import escape

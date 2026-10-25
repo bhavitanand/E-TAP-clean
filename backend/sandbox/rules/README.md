@@ -14,7 +14,7 @@
 - **Medium** (no action) means suspicious and worth a look. A Medium match raises the score to **at least 65**.
 - The sandbox can only raise a score, never lower it, and "no rule matched" is reported as *inconclusive*, never as safe.
 
-Today 25 rules are High and 26 are Medium.
+Today 23 rules are High and 28 are Medium.
 
 ## What the rules can see
 
@@ -81,8 +81,8 @@ Coverage by ATT&CK tactic: Defense Evasion (21), Command and Control (11), Execu
 | etap-003 | Suspicious Script Interpreter Spawned by Office Application | process | High | T1204.002, T1059 |
 | etap-004 | Suspicious Script Host Execution of Script File | process | High | T1059.005, T1059.007 |
 | etap-005 | File Dropped in Startup or AutoRun Location | file | High | T1547.001 |
-| etap-006 | DNS Query by Unusual Process | dns | High | T1071.001 |
-| etap-007 | Registry Modification for Persistence | registry | High | T1547.001 |
+| etap-006 | DNS Query by Unusual Process | dns | Medium | T1071.001 |
+| etap-007 | Registry Modification for Persistence | registry | Medium | T1547.001 |
 | etap-008 | Encoded PowerShell Command | process | Medium | T1059.001, T1027 |
 | etap-009 | PowerShell Download Cradle | process | High | T1059.001, T1105 |
 | etap-010 | PowerShell Hidden Window With Policy Bypass | process | Medium | T1059.001, T1564.003 |

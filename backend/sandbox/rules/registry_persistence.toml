@@ -11,9 +11,6 @@ query = '''registry where
   and not process.name : ("explorer.exe", "svchost.exe", "dismhost.exe", "msiexec.exe")
 '''
 
-[[actions]]
-action = "kill_process"
-
 [[threat]]
 tactic.name = "Persistence"
 [[threat.technique]]

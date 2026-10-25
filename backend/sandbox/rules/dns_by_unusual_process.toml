@@ -10,9 +10,6 @@ query = '''dns where
   process.name : ("powershell.exe", "pwsh.exe", "wscript.exe", "cscript.exe", "mshta.exe", "certutil.exe", "regsvr32.exe", "rundll32.exe")
 '''
 
-[[actions]]
-action = "kill_process"
-
 [[threat]]
 tactic.name = "Command and Control"
 [[threat.technique]]
