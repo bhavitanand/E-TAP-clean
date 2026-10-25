@@ -337,9 +337,14 @@ def _vmrun_plain(exe: str | None, *args, timeout: int = 60) -> subprocess.Comple
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
+def _path_key(path: str) -> str:
+    """A .vmx path in a comparable form: Windows paths ignore case and accept either slash."""
+    return path.strip().replace("\\", "/").rstrip("/").lower()
+
+
 def _same_path(path: str, others) -> bool:
-    key = os.path.normcase(os.path.normpath(path))
-    return any(os.path.normcase(os.path.normpath(o)) == key for o in others)
+    key = _path_key(path)
+    return any(_path_key(o) == key for o in others)
 
 
 def vmrun_version(exe: str | None = None) -> str | None:
@@ -413,7 +418,7 @@ def discover_vms() -> dict[str, str]:
     found: dict[str, str] = {}
     seen: set[str] = set()
     for raw in paths:
-        key = os.path.normcase(os.path.normpath(raw))
+        key = _path_key(raw)
         if key in seen or not raw.lower().endswith(".vmx") or not Path(raw).is_file():
             continue
         seen.add(key)

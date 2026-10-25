@@ -56,7 +56,7 @@ frontend-tests:
 
 extension-tests:
   stage: verify
-  image: node:22-slim
+  image: node:24-slim
   script:
     - node --test --test-isolation=none extension/tests/*.test.mjs
 
