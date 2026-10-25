@@ -10,6 +10,7 @@ How E-TAP got to where it is: the main iterations, the research behind the bigge
 | 2026-10-24 | [Sandbox agent direction](2026-10-24%20Sandbox%20agent%20direction.md) | Decision |
 | 2026-10-25 | [Standard analysis first](2026-10-25%20Standard%20analysis%20first.md) | Decision and implementation |
 | 2026-10-25 | [An original, fully evaluable rule set](2026-10-25%20Original%20detection%20rules.md) | Decision and implementation |
+| 2026-10-25 | [VMware Workstation Pro as a second VM provider](2026-10-25%20VMware%20Workstation%20support.md) | Implementation |
 | 2026-10-25 | [Getting the sandbox working: the iterations](2026-10-25%20Getting%20the%20sandbox%20working.md) | Implementation log |
 
 ## Project timeline
@@ -65,3 +66,6 @@ About a dozen rounds of testing as a normal user turned a sandbox that worked on
 
 ### 13. An original, fully evaluable rule set (2026-10-25, hackathon copy)
 The 157 behaviour rules taken from a collection under the Elastic License v2 were removed to keep the project cleanly MIT, and replaced by 51 original rules (our seven plus 44 new ones) written from MITRE ATT&CK and the Sysmon documentation. All 51 can run in our engine and each carries its own tests; the sandbox converter now understands five more Sysmon event types. This also fixed one of our own rules that had never loaded. See [the entry](2026-10-25%20Original%20detection%20rules.md).
+
+### 14. VMware Workstation Pro support (2026-10-25, hackathon copy)
+The sandbox agent can now run its VM in VMware Workstation Pro as well as VirtualBox, through a second provider with the same interface and a PowerShell wrapper that brings back program output. VirtualBox stays the default and behaves as before; the VMware path is tested against a stand-in for mrun and has not yet run on a real VMware VM. See [the entry](2026-10-25%20VMware%20Workstation%20support.md).

@@ -36,7 +36,8 @@ class GuestLoginError(VBoxError):
     """The guest rejected the Windows user name or password."""
 
 
-_LOGIN_FAILURE = ("VERR_AUTHENTICATION_FAILURE", "not able to logon", "user name or password", "logon failure")
+_LOGIN_FAILURE = ("VERR_AUTHENTICATION_FAILURE", "not able to logon", "user name or password", "logon failure",
+                  "guest authentication")   # the last two phrasings come from VMware's vmrun
 
 
 def is_login_failure(message: str) -> bool:
@@ -130,6 +131,10 @@ class VBox:
             "--username", self.user, "--password", self.pw,
             *rest, timeout=timeout
         )
+
+    def make_dirs(self, *dirs: str) -> None:
+        """Create guest folders (and their parents). Same call on every VM provider."""
+        self._gc("mkdir", "--parents", *dirs)
 
     def wait_ready(self, limit: int = 240) -> bool:
         """

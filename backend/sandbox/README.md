@@ -6,6 +6,8 @@ The sandbox answers one question:
 
 > **What actually happens when a normal user opens an email attachment in a Windows environment?**
 
+This README describes the server-side local VirtualBox worker (`SANDBOX_BACKEND=virtualbox`), which is VirtualBox only. The paired agent also supports VMware Workstation Pro; see [`../sandbox_agent/README.md`](../sandbox_agent/README.md).
+
 Since 2026-10-24 the VM run itself lives in `../sandbox_agent/runner.py` (shared by the paired agent and the local worker) and rule evaluation in `analysis.py`; see CONTEXT.md, Stage S, for the architecture. The status notes below come from the local development of this module.
 
 It copies the attachment into a disposable VirtualBox Windows 11 VM, opens it with the appropriate application, watches what happens via Sysmon for 30 seconds, checks the activity against 51 original detection rules, and reports the results. If a rule matches, the risk score goes up. If no rule matches, the result is "inconclusive" — never "safe."
