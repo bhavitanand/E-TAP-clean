@@ -4,10 +4,8 @@
 
 Please report vulnerabilities privately. Do not open a public issue or merge request.
 
-Open a confidential issue in this project:
-https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43714483/showcase/-/issues/new
-
-Tick "This issue is confidential" before you submit it.
+Go to the Issues page of this project and select "New issue". Tick "Keep this issue
+confidential" (shown as "This issue is confidential" in some versions) before you submit it.
 
 ## What to include
 
@@ -19,8 +17,10 @@ Tick "This issue is confidential" before you submit it.
 
 ## What to expect
 
+We will acknowledge your report as soon as we can and keep you updated on progress.
+Please do not disclose the problem publicly until a fix is available.
+
 E-TAP is a triage assistant, not an oracle. Its verdicts help a person decide, and
 they can be wrong. Treat its output as one input to your own judgement.
 
-Fixes are reviewed by a person before they are merged. No change goes in
-automatically, including changes proposed by an automated agent.
+Fixes are reviewed by a person before they are merged.
