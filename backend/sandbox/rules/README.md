@@ -1,6 +1,6 @@
 # E-TAP behaviour rules
 
-52 detection rules for the sandbox (stage S). Every rule is written by the E-TAP team, is licensed MIT like the rest of the project, and can be evaluated by our engine ([`../rule_engine.py`](../rule_engine.py)). Each file also carries its own tests.
+53 detection rules for the sandbox (stage S). Every rule is written by the E-TAP team, is licensed MIT like the rest of the project, and can be evaluated by our engine ([`../rule_engine.py`](../rule_engine.py)). Each file also carries its own tests.
 
 ## Where the rules come from
 
@@ -14,7 +14,7 @@
 - **Medium** (no action) means suspicious and worth a look. A Medium match raises the score to **at least 65**.
 - The sandbox can only raise a score, never lower it, and "no rule matched" is reported as *inconclusive*, never as safe.
 
-Today 23 rules are High and 29 are Medium.
+Today 23 rules are High and 30 are Medium.
 
 ## What the rules can see
 
@@ -72,7 +72,7 @@ Do not copy rules from other collections. Check the licence first, and if in dou
 
 ## Catalogue
 
-Coverage by ATT&CK tactic: Defense Evasion (22), Command and Control (11), Execution (11), Persistence (8), Credential Access (3), Discovery (3), Exfiltration (1), Impact (1), Privilege Escalation (1).
+Coverage by ATT&CK tactic: Defense Evasion (22), Command and Control (11), Execution (11), Persistence (8), Credential Access (3), Discovery (3), Collection (1), Exfiltration (1), Impact (1), Privilege Escalation (1).
 
 | ID | Rule | Event | Severity | ATT&CK |
 |---|---|---|---|---|
@@ -128,3 +128,4 @@ Coverage by ATT&CK tactic: Defense Evasion (22), Command and Control (11), Execu
 | etap-050 | Command-and-Control Style Named Pipe | pipe | High | T1559 |
 | etap-051 | Remote Thread Injected Into Another Process | thread | High | T1055 |
 | etap-052 | Disk Image (ISO, IMG or VHD) Mounted by a Script or Program | process | Medium | T1553.005 |
+| etap-053 | Clipboard Contents Read by a Script | process | Medium | T1115 |
