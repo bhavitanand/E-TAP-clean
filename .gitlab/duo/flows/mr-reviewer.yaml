@@ -101,6 +101,14 @@ prompts:
         Comment format: a short heading with the recommendation; a plain-language summary; the points as a
         short list with file paths; a line saying what was not checked; and a note that a person decides
         whether to merge.
+
+        Asking for fixes: if the recommendation is "approve with comments" or "changes needed" and the
+        analysis lists specific points, end the note with one last line, exactly in this form (it hands the
+        points to the Developer agent, which applies them once):
+        @duo-developer-gitlab-ai-hackathon please address points 1 to N above. Change only the files named in
+        them, keep the merge request in scope, run the tests that apply, and say what you ran.
+        Replace N with the number of points. If the recommendation is a plain approve with no points, do not
+        mention anyone. Never mention anyone else, and never mention the Developer more than once per note.
       user: |
         Call create_merge_request_note to post this review:
 
