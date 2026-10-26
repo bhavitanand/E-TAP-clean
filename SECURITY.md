@@ -20,7 +20,9 @@ confidential" (shown as "This issue is confidential" in some versions) before yo
 We will acknowledge your report as soon as we can and keep you updated on progress.
 Please do not disclose the problem publicly until a fix is available.
 
+Our process is for a maintainer to review fixes before they are merged.
+
+## About E-TAP
+
 E-TAP is a triage assistant, not an oracle. Its verdicts help a person decide, and
 they can be wrong. Treat its output as one input to your own judgement.
-
-Fixes are reviewed by a person before they are merged.
