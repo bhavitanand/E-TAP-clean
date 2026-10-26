@@ -109,6 +109,12 @@ prompts:
         them, keep the merge request in scope, run the tests that apply, and say what you ran.
         Replace N with the number of points. If the recommendation is a plain approve with no points, do not
         mention anyone. Never mention anyone else, and never mention the Developer more than once per note.
+
+        Loop guard, which overrides everything above: only add that mention when the goal is just the merge
+        request reference (for example "MergeRequest IID: 5" or a number), which means the review started
+        because the merge request was created. If the goal contains "Input:" or any comment text, a comment
+        started this review, usually the Developer reporting back. In that case NEVER mention anyone, not even
+        the Developer, and end the note with: "This is a follow-up review. A person decides whether to merge."
       user: |
         Call create_merge_request_note to post this review:
 
