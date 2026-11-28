@@ -540,6 +540,7 @@ def _qr_items(qr_trace: Optional[dict]) -> list[dict]:
             reason = {
                 "decoder_unavailable": "no QR decoder is installed on the server",
                 "image_unreadable": "the image could not be opened",
+                "image_too_large": "the image is too large to scan safely",
             }.get(status, "the scan failed")
             items.append(_item(
                 f"qr.{n}.unchecked", KIND_OBSERVED, "attachments",

@@ -13,11 +13,30 @@ image payload returns empty results without disrupting the forensic pipeline.
 from __future__ import annotations
 
 import io
+import os
 import re
 import logging
 from typing import Any
 
 logger = logging.getLogger("E-TAP.image_forensics")
+
+# A tiny file can declare an enormous picture (a few KB that unpack to gigabytes), and the
+# decoders allocate the whole picture at once. Past this many pixels the image is not decoded.
+# 36 million pixels is 6000 x 6000, about 110 MB once decoded.
+MAX_IMAGE_PIXELS = int(os.getenv("MAX_IMAGE_PIXELS", "36000000") or 36000000)
+
+
+def _declared_pixels(data: bytes) -> int | None:
+    """Width x height read from the image header only, or None if it cannot be read."""
+    try:
+        from PIL import Image
+        with Image.open(io.BytesIO(data)) as image:   # opening reads the header, not the pixels
+            width, height = image.size
+        return int(width) * int(height)
+    except Exception as exc:
+        if type(exc).__name__ == "DecompressionBombError":
+            return 10 ** 12
+        return None
 
 _URL_PATTERN = re.compile(r'https?://[^\s<>"]+|www\.[^\s<>"]+', re.IGNORECASE)
 
@@ -132,6 +151,14 @@ def scan_image_attachment(attachment_bytes: bytes, filename: str = "") -> dict[s
     }
 
     if not attachment_bytes or len(attachment_bytes) < 8:
+        return result
+
+    pixels = _declared_pixels(attachment_bytes)
+    if pixels is None:
+        return result   # the header is unreadable: do not hand unknown data to the decoders
+    if pixels > MAX_IMAGE_PIXELS:
+        logger.warning("Image '%s' declares %s pixels (limit %s); not decoded", filename, pixels, MAX_IMAGE_PIXELS)
+        result["qr_status"] = "image_too_large"
         return result
 
     cv_img = None

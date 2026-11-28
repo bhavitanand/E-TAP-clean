@@ -17,7 +17,7 @@ from privacy import personalised_url
 from .link_analysis import analyze_url
 
 # image attachments whose scan did not produce an answer
-_NOT_CHECKED = {"decoder_unavailable", "image_unreadable", "scan_failed"}
+_NOT_CHECKED = {"decoder_unavailable", "image_unreadable", "image_too_large", "scan_failed"}
 
 
 def build_qr_trace(attachments: list | None) -> dict[str, Any]:

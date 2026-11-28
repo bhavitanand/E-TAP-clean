@@ -71,7 +71,7 @@ def analyze_attachment(raw_attachment: dict) -> dict:
         "ocr_text": "",
         "qr_urls": [],
         "qr_payloads": [],
-        "qr_status": None,   # only set for images: decoded / no_qr_found / decoder_unavailable / image_unreadable
+        "qr_status": None,   # only set for images: decoded / no_qr_found / decoder_unavailable / image_unreadable / image_too_large
         "is_image": False,
     }
 
