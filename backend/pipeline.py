@@ -8,6 +8,8 @@ the HTTP API. It keeps one canonical A -> B/B2 -> D -> E -> F -> G flow.
 from __future__ import annotations
 
 import copy
+import json
+import hashlib
 import logging
 import os
 import re
@@ -196,6 +198,26 @@ def _submit_to_sandbox(email_id: str, raw_attachments: list, attachment_analysis
         return {**status, "status": "error", "message": "Deeper attachment analysis could not be queued."}, "error"
 
 
+def _storage_key(data: dict, attachments: list) -> str | None:
+    """The key a report is stored under: the email's Message-ID plus a fingerprint of its content.
+
+    A Message-ID is written by whoever sent the email, so it cannot identify a report on its
+    own: anyone could submit a different email with the same Message-ID and overwrite the
+    stored report. With the fingerprint, re-analysing the same email still updates its report
+    in place, while a different email gets its own record.
+    """
+    message_id = data.get("message_id")
+    if not message_id:
+        return None
+    parts = [
+        data.get("subject"), data.get("from_raw"), data.get("to"), data.get("date"),
+        data.get("body_text"), data.get("body_html"),
+        sorted(str(a.get("sha256")) for a in attachments or []),
+    ]
+    digest = hashlib.sha256(json.dumps(parts, ensure_ascii=False, default=str).encode("utf-8", "replace")).hexdigest()
+    return f"{message_id}#{digest[:16]}"
+
+
 def _carried_sandbox(previous: dict | None, attachments: list) -> dict | None:
     """The earlier sandbox record of this same email, when it still describes these files.
 
@@ -286,14 +308,15 @@ def _run_parsed_pipeline(parsed_email, source: str | None = None, progress=None,
     progress("history", "running")
 
     # Read before Stage F overwrites it: re-analyzing a message reuses its record.
+    storage_key = _storage_key(data, attachment_analysis.get("attachments"))
     previous = None
-    if data.get("message_id"):
-        previous = copy.deepcopy(repository.find_analysis_by_message_id(db, data.get("message_id")))
+    if storage_key:
+        previous = copy.deepcopy(repository.find_analysis_by_message_id(db, storage_key))
 
     correlation_result = correlate_and_store(
         ioc_analysis,
         db=db,
-        message_id=data.get("message_id"),
+        message_id=storage_key,
         subject=data.get("subject"),
         from_email=data.get("from_email"),
         to_email=data.get("to"),

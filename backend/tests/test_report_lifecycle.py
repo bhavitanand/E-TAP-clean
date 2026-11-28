@@ -76,12 +76,15 @@ def test_rerun_never_lowers_what_the_sandbox_found(client):
     assert stored["risk_score"] >= 85 and stored["sandbox"]["status"] == "done"
 
 
-def test_rerun_with_different_files_drops_the_old_sandbox_result(client):
+def test_different_files_under_the_same_message_id_are_a_different_report(client):
+    """A Message-ID is chosen by the sender, so it cannot make one email replace another's report."""
     first = analyze(client, message("doc", script="var a = 1;"))
     sandbox_saw_malware(first["email_id"])
-    again = analyze(client, message("doc", script="var b = 2;"))
-    assert again["risk_score"] < 85
-    assert not client.get(f"/investigations/{first['email_id']}").json()["sandbox"].get("items")
+    other = analyze(client, message("doc", script="var b = 2;"))
+    assert other["email_id"] != first["email_id"]
+    assert other["risk_score"] < 85 and not (other.get("sandbox") or {}).get("items")
+    kept = client.get(f"/investigations/{first['email_id']}").json()
+    assert kept["risk_score"] >= 85 and kept["sandbox"]["items"]
 
 
 def test_rerun_deletes_the_images_of_the_earlier_run(client, monkeypatch):
