@@ -211,7 +211,8 @@ def status() -> dict:
 @router.post("/request-code")
 def request_code(body: CodeRequest, request: Request) -> dict:
     email = normalize_email(body.email)
-    ip = request.client.host if request.client else "unknown"
+    from client_ip import client_ip
+    ip = client_ip(request)
     if not _ip_allowed(ip):
         raise HTTPException(status_code=429, detail="Too many sign-in requests. Try again later.")
     dev_echo = os.environ.get("AUTH_DEV_ECHO") == "1" and not delivery_configured()

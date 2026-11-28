@@ -18,14 +18,14 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from slowapi import Limiter
-from slowapi.util import get_remote_address
+from client_ip import client_ip_key
 
 from verdicts import finalize_verdict
 
 logger = logging.getLogger("E-TAP.sandbox.api")
 
 router = APIRouter()
-limiter = Limiter(key_func=get_remote_address)
+limiter = Limiter(key_func=client_ip_key)
 
 MAX_RESULT_BYTES = 48 * 1024 * 1024
 AGENT_DIR = Path(__file__).resolve().parent / "sandbox_agent"

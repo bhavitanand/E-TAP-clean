@@ -22,7 +22,7 @@ from typing import Any, Optional
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Request
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
+from client_ip import client_ip, client_ip_key
 from slowapi.errors import RateLimitExceeded
 
 from email_parser.unified_parser import UnsupportedFileTypeError
@@ -34,10 +34,23 @@ from share_card import for_report as share_card_for_report
 logger = logging.getLogger("E-TAP.api")
 
 # Rate limiting: 30 requests per minute per IP address on /analyze (generous for demo/analyst)
-limiter = Limiter(key_func=get_remote_address, default_limits=["120/minute"])
+limiter = Limiter(key_func=client_ip_key, default_limits=["120/minute"])
 
 app = FastAPI(title="Threat Email Analysis Platform")
 app.state.limiter = limiter
+
+if os.getenv("DEBUG_CLIENT_IP", "").strip() == "1":
+    @app.get("/debug/client-ip", include_in_schema=False)
+    def debug_client_ip(request: Request) -> dict:
+        """Temporary, off unless DEBUG_CLIENT_IP=1: shows how this host reports visitors,
+        so TRUSTED_PROXY_HOPS can be set correctly. Remove the variable afterwards."""
+        return {
+            "connecting_address": request.client.host if request.client else None,
+            "x_forwarded_for": request.headers.get("x-forwarded-for"),
+            "cf_connecting_ip": request.headers.get("cf-connecting-ip"),
+            "trusted_proxy_hops": os.getenv("TRUSTED_PROXY_HOPS", "0"),
+            "resolved_visitor": client_ip(request),
+        }
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # CORS uses explicit origins in both local development and production.
