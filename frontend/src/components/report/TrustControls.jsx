@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import apiClient from '../../api/client';
+import { settingsSaveError } from '../../utils/settingsErrors';
 
 export default function TrustControls({ data, onDeleted }) {
   const [days, setDays] = useState(data.retention?.days || 30);
   const [message, setMessage] = useState('');
   async function run(action) {
-    try { await action(); } catch { setMessage('Request failed. Check access and connection.'); }
+    try { await action(); } catch (error) { setMessage(settingsSaveError(error, 'Request failed. Check access and connection.')); }
   }
   return <section className="forensic-panel" aria-label="Retention and sharing" style={{ padding: 20 }}>
     <h2>Retention and sharing</h2>

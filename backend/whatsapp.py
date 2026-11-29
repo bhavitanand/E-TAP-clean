@@ -303,15 +303,18 @@ def _check_and_reply(text: str, items: list, fetch_one, send, message_sid: str, 
         from heavy_gate import heavy_analysis
         eml = build_eml(text, files, message_sid)
         files.clear()  # the raw files are inside the .eml now; free them before the heavy part
+        owner = None
+        if sender:
+            from whatsapp_link import owner_for
+            owner = owner_for(sender)  # a linked number analyses with its owner's settings
         with heavy_analysis(len(eml)):  # big messages take turns, shared with the website
             report = analyze_email_upload("whatsapp-message.eml", eml, SOURCE_FORWARDED, None,
                                           {"requested": False, "token": None})
-            report = finish_analysis(report)
+            report = finish_analysis(report, owner)
         del eml
         if sender:
             from login import tag_owner
-            from whatsapp_link import owner_for
-            tag_owner(report.get("email_id"), owner_for(sender))  # linked number: it shows under My reports
+            tag_owner(report.get("email_id"), owner)  # linked number: it shows under My reports
         send(reply_text(report, skipped))
     except Exception as exc:
         logger.warning("WhatsApp analysis failed (%s)", type(exc).__name__)

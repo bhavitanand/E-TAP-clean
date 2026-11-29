@@ -5,6 +5,7 @@ import SandboxPairing from '../components/settings/SandboxPairing';
 import AccountSignIn from '../components/settings/AccountSignIn';
 import WhatsAppLink from '../components/settings/WhatsAppLink';
 import { animationSpeedLocked, getAnimationSpeed, setAnimationSpeed } from '../utils/animationSpeed';
+import { settingsSaveError } from '../utils/settingsErrors';
 
 const DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
@@ -51,8 +52,8 @@ export default function SettingsPage() {
       setSaved(b.data.domains || domains);
       setSavedRetention(retention);
       setMessage({ tone: 'ok', text: 'Saved. These settings apply to emails you analyse from now on.' });
-    } catch {
-      setMessage({ tone: 'bad', text: 'Could not save. Use plain domain names such as vendor.com.' });
+    } catch (error) {
+      setMessage({ tone: 'bad', text: settingsSaveError(error, 'Could not save. Use plain domain names such as vendor.com.') });
     }
   };
 

@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import os
 import re
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 import cloudinary_store
 from db.connection import get_db
@@ -12,6 +12,23 @@ router = APIRouter()
 
 def now():
     return datetime.now(timezone.utc)
+
+DEFAULT_RETENTION_DAYS = 30
+
+
+def _owner(request, required=False):
+    """The signed-in email, or None. Changing settings needs one: anonymous visitors share no account."""
+    from login import current_user
+    owner = current_user(request)
+    if required and not owner:
+        raise HTTPException(401, 'Sign in (Settings, Account) to change this setting.')
+    return owner
+
+
+def _setting(db, kind, owner):
+    """One person's saved setting. Settings belong to an account; anonymous analyses use the defaults."""
+    return db['preferences'].find_one({'kind': kind, 'owner': owner}) if owner else None
+
 
 def owned(email_id):
     doc = get_analysis(get_db(), email_id)
@@ -109,17 +126,17 @@ def trusted_sender_check(report, declared):
     return result
 
 
-def finish_analysis(report):
+def finish_analysis(report, owner=None):
     db = get_db()
     purge_expired(db)
-    prefs = db['preferences'].find_one({'kind': 'settings'}) or {}
-    days = prefs.get('retention_days', 30)
+    prefs = _setting(db, 'settings', owner) or {}
+    days = prefs.get('retention_days', DEFAULT_RETENTION_DAYS)
     fields = {'expires_at': now() + timedelta(days=days), 'retention_days': days}
     doc = get_analysis(db, report['email_id']) or {}
     if not doc.get('workflow'):
         fields['workflow'] = {'state': 'analyzed', 'history': [{'state': 'submitted', 'at': now().isoformat()}, {'state': 'analyzed', 'at': now().isoformat()}], 'notes': []}
     update_analysis_fields(db, report['email_id'], fields)
-    declared = set((db['preferences'].find_one({'kind':'baselines'}) or {}).get('domains',[]))
+    declared = set((_setting(db, 'baselines', owner) or {}).get('domains', []))
     observed = set((report.get('iocs') or {}).get('domains',[]))
     report['baseline_context'] = {'matched_domains':sorted(declared & observed), 'source':'user-declared context', 'effect':'No change to verdict or risk score.'}
     trust = trusted_sender_check(report, declared)
@@ -146,14 +163,15 @@ class Preferences(BaseModel):
     retention_days: int = Field(30, ge=1, le=365)
 
 @router.get('/preferences')
-def preferences():
-    doc = get_db()['preferences'].find_one({'kind':'settings'}) or {}
-    return {'retention_days': doc.get('retention_days',30)}
+def preferences(request: Request):
+    doc = _setting(get_db(), 'settings', _owner(request)) or {}
+    return {'retention_days': doc.get('retention_days', DEFAULT_RETENTION_DAYS)}
 
 @router.put('/preferences')
-def save_preferences(payload: Preferences):
-    get_db()['preferences'].update_one({'kind':'settings'}, {'$set': payload.model_dump()}, upsert=True)
-    return {**payload.model_dump(), 'applies_to': 'future analyses; delete existing reports separately'}
+def save_preferences(payload: Preferences, request: Request):
+    owner = _owner(request, required=True)
+    get_db()['preferences'].update_one({'kind': 'settings', 'owner': owner}, {'$set': payload.model_dump()}, upsert=True)
+    return {**payload.model_dump(), 'applies_to': 'future analyses you make while signed in; delete existing reports separately'}
 
 @router.delete('/investigations/{email_id}')
 def delete_investigation(email_id: str):
@@ -272,17 +290,21 @@ def assign_case(email_id: str, payload: CaseAssignment):
 class Baselines(BaseModel):
     domains: list[str] = Field(default_factory=list, max_length=100)
 
+BASELINES_PURPOSE = 'Trusted sender domains. Risk is lowered only when an email from one of them passes SPF, DKIM and DMARC with no spoofing, attachment or reputation findings. The list belongs to your account and applies to emails you analyse while signed in.'
+
 @router.get('/baselines')
-def baselines():
-    return {'domains':(get_db()['preferences'].find_one({'kind':'baselines'}) or {}).get('domains',[]), 'purpose':'Trusted sender domains. Risk is lowered only when an email from one of them passes SPF, DKIM and DMARC with no spoofing, attachment or reputation findings.'}
+def baselines(request: Request):
+    owner = _owner(request)
+    return {'domains': (_setting(get_db(), 'baselines', owner) or {}).get('domains', []), 'purpose': BASELINES_PURPOSE, 'signed_in': bool(owner)}
 
 @router.put('/baselines')
-def save_baselines(payload: Baselines):
+def save_baselines(payload: Baselines, request: Request):
+    owner = _owner(request, required=True)
     domains = sorted(set(d.strip().lower() for d in payload.domains))
     if any(len(d)>253 or not re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}',d) for d in domains):
         raise HTTPException(400, 'Use bare ASCII domain names')
-    get_db()['preferences'].update_one({'kind':'baselines'}, {'$set':{'domains':domains}},upsert=True)
-    return baselines()
+    get_db()['preferences'].update_one({'kind': 'baselines', 'owner': owner}, {'$set': {'domains': domains}}, upsert=True)
+    return {'domains': domains, 'purpose': BASELINES_PURPOSE, 'signed_in': True}
 
 
 class Feedback(BaseModel):

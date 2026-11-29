@@ -27,7 +27,8 @@ def test_share_has_no_sensitive_text():
         assert fragment not in value
     assert 'a'*64 in value
 
-def test_delete_export_and_preferences(client):
+def test_delete_export_and_preferences(client, monkeypatch):
+    monkeypatch.setattr('login.current_user', lambda request: 'analyst@example.test')  # settings need a signed-in user
     assert client.delete('/investigations/missing').status_code == 404
     assert client.get('/investigations/missing/share').status_code == 404
     assert client.delete('/investigations').status_code == 403  # off by default

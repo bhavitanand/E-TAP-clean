@@ -26,7 +26,8 @@ def test_webhook_integrity_replay_and_reserved_event():
     with pytest.raises(ValueError): webhook_body('analysis.completed','<script>','report')
     assert [retry_delay(i) for i in range(5)] == [5,10,20,40,80]
 
-def test_baseline_case_and_measured_analytics(client):
+def test_baseline_case_and_measured_analytics(client, monkeypatch):
+    monkeypatch.setattr('login.current_user', lambda request: 'analyst@example.test')  # settings need a signed-in user
     db=get_db()
     db['analyzed_emails'].insert_one({'_id':'a','risk_score':99,'verdict':'HIGH-RISK PHISHING','ioc_analysis':{'domains':['vendor.example']},'provider_status':{'analysis_duration_ms':42,'providers':{'gemini':{'status':'disabled'}}}})
     assert client.put('/baselines',json={'domains':['vendor.example']}).status_code == 200

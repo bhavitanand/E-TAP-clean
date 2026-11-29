@@ -196,7 +196,7 @@ async def analyze(
         from workflow_c import finish_analysis
         from login import current_user, tag_owner
         owner = current_user(request)
-        final = await asyncio.to_thread(finish_analysis, report)
+        final = await asyncio.to_thread(finish_analysis, report, owner)
         tag_owner(final.get("email_id"), owner)
         return final
 

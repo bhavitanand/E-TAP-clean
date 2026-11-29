@@ -96,7 +96,7 @@ def _run(job: dict, filename: str, raw_bytes: bytes, source: Optional[str], sand
         from heavy_gate import heavy_analysis
         with heavy_analysis(len(raw_bytes)):  # big messages take turns (small servers run out of memory)
             report = analyze_email_upload(filename, raw_bytes, source, progress=progress, sandbox=sandbox)
-            report = finish_analysis(report)
+            report = finish_analysis(report, owner)
         if owner:
             from login import tag_owner
             tag_owner(report.get("email_id"), owner)
