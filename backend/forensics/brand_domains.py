@@ -53,6 +53,8 @@ KNOWN_BRAND_DOMAINS = {
     "googlemail.com": "google.com",          # Google's alternate mail domain
     "microsoftonline.com": "microsoft.com",  # Microsoft 365 sign-in and mail
     "office365.com": "microsoft.com",        # Microsoft 365
+    "amazonaws.com": "amazon.com",           # Amazon Web Services
+    "paypalobjects.com": "paypal.com",       # PayPal's static content
 }
 
 
