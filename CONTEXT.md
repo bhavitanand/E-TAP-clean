@@ -446,10 +446,10 @@ Produces the response (also persisted): `email_id, risk_score, verdict, verdict_
 
 Collections:
 
-- `analyzed_emails` — one doc per email: `message_id, subject, from_email, to_email, email_date, source_format, analyzed_at, header_analysis, attachment_analysis, threat_intel_analysis, content_analysis, ioc_analysis{ips,domains,urls,hashes}, campaign_id`, then H fields (`final_assessment, mitre_attack, risk_score, verdict, verdict_band, triage, graph_diffusion, evidence_report, link_analysis, qr_trace, privacy_report, provider_status, analysis_provenance, stage_status`), Workflow C fields (`expires_at, retention_days, workflow{state, history, notes, explanation}, case, case_history, feedback, baseline_context`) and RAG fields (`rag_summary, rag_embedding[384]`). Indexes: unique `(owner_id, message_id)` partial (legacy name; `owner_id` is no longer written), `analyzed_at`, `campaign_id`, each `ioc_analysis.*`.
+- `analyzed_emails` — one doc per email: `message_id, subject, from_email, to_email, email_date, source_format, analyzed_at, header_analysis, attachment_analysis, threat_intel_analysis, content_analysis, ioc_analysis{ips,domains,urls,hashes}, campaign_id`, then H fields (`final_assessment, mitre_attack, risk_score, verdict, verdict_band, triage, graph_diffusion, evidence_report, link_analysis, qr_trace, privacy_report, provider_status, analysis_provenance, stage_status`), Workflow C fields (`expires_at, retention_days, workflow{state, history, notes, explanation}, case, case_history, feedback, baseline_context`) and RAG fields (`rag_summary, rag_embedding[384]`). `message_id` is stored as the email's Message-ID plus `#` and a 16-character fingerprint of its subject, sender, recipient, date, bodies and attachment hashes (`pipeline._storage_key`), because a Message-ID is chosen by the sender and must not let one email replace another's report. Indexes: unique `(owner_id, message_id)` partial (legacy name; `owner_id` is no longer written), `analyzed_at`, `campaign_id`, each `ioc_analysis.*`.
 - `campaigns` — `campaign_id, members[], shared_infrastructure[], merged_into, created_at, updated_at`.
 - `counters` — `{_id: "campaign_id", seq}` for sequential campaign IDs.
-- `preferences` — `{kind: "settings", retention_days}`, `{kind: "baselines", domains[]}`.
+- `preferences` — per account: `{kind: "settings", owner, retention_days}`, `{kind: "baselines", owner, domains[]}` (`owner` is the signed-in email). Records without an `owner` come from before settings belonged to accounts and are ignored.
 - `emails` — legacy RAG index collection, cleaned on delete.
 - `sandbox_agents` — `agent_id, agent_token_hash, client_token_hashes[], pairing_code, pairing_expires_ts, name, version, vm{name, snapshot, provider, provider_version}, created_ts, last_seen_ts, paired_ts`.
 - `sandbox_jobs` — `job_id, agent_id, email_id, status, samples[{index, filename, sha256, size_bytes, has_file, archive?, inspection_error?}], candidates, created_ts, expires_ts, claimed_ts, finished_ts, error`.
@@ -482,8 +482,9 @@ All access goes through `db/repository.py`; every function takes `db` explicitly
 | `PUT /investigations/{id}/case` | case label + assignee text |
 | `PUT /investigations/{id}/feedback` | `helpful` / `incorrect` |
 | `GET /campaigns` | campaign inventory |
-| `GET/PUT /preferences` | `retention_days` 1–365 |
-| `GET/PUT /baselines` | trusted sender domains (verified-trust rule, §10) |
+| `GET/PUT /preferences` | `retention_days` 1–365; PUT needs sign-in (401 otherwise), GET without sign-in returns the default |
+| `GET/PUT /baselines` | the signed-in account's trusted sender domains (verified-trust rule, §10); PUT needs sign-in |
+| `GET /debug/client-ip` | only when `DEBUG_CLIENT_IP=1`: how the host reports the visitor, to choose `TRUSTED_PROXY_HOPS` |
 | `GET /analytics` | measured aggregates over ≤ 5 000 records |
 | `GET /recovery` | versioned fixed recovery checklists |
 | `GET /sandbox/{id}` | live sandbox status/result for an investigation, with the current score and verdict |
@@ -525,7 +526,7 @@ Implemented in `backend/workflow_c.py`, `recovery.py`, `integrations.py`.
 - **Deletion:** `delete_record` removes the analysis, legacy RAG entries, rebuilds campaign membership, clears stored graph/correlation/RAG snapshots on remaining records and invalidates the graph cache. Not a transaction; cannot recall provider copies.
 - **Review workflow:** states `submitted → analyzed → needs_review | confirmed_malicious | benign_or_spam | unresolved`; history ≤ 200, notes ≤ 2 000 chars; never changes the verdict.
 - **Recovery checklists:** opened email, clicked link/QR, downloaded file, opened attachment, entered password, approved MFA, sent money — deterministic, versioned (`2026-10-18.1`), no device-compromise inference.
-- **Trusted domains (verified trust):** `trusted_sender_check` (in `finish_analysis`) lowers the risk score by 25 only when the sender domain, or a parent of it, is on the list **and** SPF, DKIM and DMARC all pass **and** there are no spoofing (lookalike/homograph/display-name/Reply-To), suspicious-attachment or malicious-reputation findings. If the domain is listed but a check fails, nothing changes and the report warns of a possible impersonation. The outcome is stored in `baseline_context.trusted_sender` and shown in the verdict hero; the evidence-report conclusion is updated when the score changes.
+- **Trusted domains (verified trust):** `trusted_sender_check` (in `finish_analysis`) lowers the risk score by 25 only when the sender domain, or a parent of it, is on the list **and** SPF, DKIM and DMARC all pass **and** there are no spoofing (lookalike/homograph/display-name/Reply-To), suspicious-attachment or malicious-reputation findings. The list belongs to the account that saved it and applies to analyses made while signed in (website, jobs, and a linked WhatsApp number); anonymous analyses use no list. If the domain is listed but a check fails, nothing changes and the report warns of a possible impersonation. The outcome is stored in `baseline_context.trusted_sender` and shown in the verdict hero; the evidence-report conclusion is updated when the score changes.
 - **Case marking, feedback, analytics, Campaign Lens:** see §8.
 - **Scaffolds (not live):** `integrations.OriginalMessageProvider` (future OAuth original-message retrieval, mock only) and webhook contracts (`analysis.completed`, `review.changed`; HMAC-SHA256 over `timestamp.body`, 5-minute window, replay set, HTTPS-443 public-IP target validation, bounded retry delays) — nothing is ever sent.
 
@@ -707,7 +708,7 @@ Test suites cover: parsing (`test_parse_any`, `test_single_email`), headers/orig
 - **Frontend → Vercel**: root `frontend`, Vite preset, `npm ci`, `npm run build`, output `dist`, env `VITE_API_BASE_URL=https://etap-clean-backend.onrender.com` (no trailing slash; redeploy after changes). Current: `https://etap-phish.vercel.app`.
 - **Database → MongoDB Atlas**: least-privilege user, database `etap`, network access limited to Render egress where possible.
 - **Extension**: load unpacked from `extension/` in Chrome/Brave (`chrome://extensions`, Developer mode); for local use, point `config.js` at `127.0.0.1:5000` / `:5173` and check host permissions.
-- **Operations**: schedule `python purge_retention.py` (e.g. hourly); run one Uvicorn worker (rate limiter, VT limiter and caches are process-local); free Render instances cold-start and are memory-constrained (hence hash embeddings).
+- **Operations**: schedule `python purge_retention.py` (e.g. hourly); run one Uvicorn worker (rate limiter, VT limiter and caches are process-local); set `TRUSTED_PROXY_HOPS` to the number of proxies in front of the app (`client_ip.py`), otherwise every visitor shares one rate-limit bucket; images above `MAX_IMAGE_PIXELS` (default 36 million) are not decoded; free Render instances cold-start and are memory-constrained (hence hash embeddings).
 
 ---
 
