@@ -2,6 +2,18 @@
 
 E-TAP was built across several hackathons, with separate repos and deployments. This repo is the clean, fully open-source line (v6.0 onward). Earlier versions live in the team's original repo: https://github.com/Krish-Anand-dev/E-TAP/releases
 
+## Unreleased
+A new look, brought over from the team repository, and security fixes.
+- New look: a skippable sea-scene landing animation, day and night themes, a menu that opens on hover, and sign-in and the WhatsApp link on their own Account page
+- Deleting every report at once is off unless the server turns it on
+- Trusted domains and the retention period belong to a signed-in account instead of being shared by everyone
+- An email can no longer replace another report by reusing its Message-ID
+- Very large images are no longer decoded, so one small file cannot exhaust the server's memory; the report says the image was not checked
+- Genuine brand mail domains such as facebookmail.com are no longer flagged as lookalikes, and digit swaps such as faceb00k.com are
+- Common mail providers no longer link unrelated emails into one campaign
+- Rate limits count each visitor separately once `TRUSTED_PROXY_HOPS` is set
+- Sign-in code tries are counted atomically, and re-analysing a report keeps its sandbox result
+
 ## v8.0 - WhatsApp bot (Nov 2026)
 Check a suspicious message without leaving your chat app.
 - WhatsApp bot: forward text, links, images or documents and get a text verdict

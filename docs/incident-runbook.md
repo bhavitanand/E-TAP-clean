@@ -13,6 +13,8 @@ For the person (or agent) answering "E-TAP is down or acting strangely". Start w
 3. **Both fine, but analyses are slow or incomplete.** An outside service is probably slow. VirusTotal and AbuseIPDB are rate limited; Gemini may be missing or rate limited, in which case E-TAP uses its offline explanation. Reports still complete, with fewer lookups. This is degraded, not down.
 4. **Browser shows a network or CORS error but the probes are fine.** `ALLOWED_ORIGINS` on the API does not list the dashboard's address.
 5. **Deeper (sandbox) analysis does nothing.** Only affects users who paired their own VM; the standard analysis is unaffected. Check the pairing page for the agent's status.
+6. **Many people get "too many requests" (429) at once.** Rate limits are per visitor address. If `TRUSTED_PROXY_HOPS` is not set, every visitor looks like the host's proxy and they all share one limit. Set it to the number of proxies in front of the app (see CONTEXT.md, Operations); `DEBUG_CLIENT_IP=1` shows what the host sends.
+7. **"Deleting every report is switched off" (403) on `DELETE /investigations`.** This is deliberate. The server only allows it when `ALLOW_DELETE_ALL=1` is set; leave it off on a public server.
 
 ## Rules for responders
 - Read-only checks first. Restarts, redeploys and configuration changes are decided by a person.

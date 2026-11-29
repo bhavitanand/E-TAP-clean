@@ -145,7 +145,7 @@ One function reconciles the label and the 0–100 score (the more severe wins) i
 ## Optional sign-in and the WhatsApp bot
 
 - **Sign-in (optional, free).** Open **Sign in** in the menu, enter your email, then the 6-digit code we send. Signed-in users get a **My reports** filter; nobody has to sign in to check a message. Details in [CONTEXT.md](CONTEXT.md).
-- **WhatsApp bot (static analysis only).** Forward a message, link, image or document (up to 5 files, 25 MB) to the bot. It runs the same analysis as the website and can reply with the verdict, reasons and report link. Two-way messaging was verified with a live greeting on the Meta test number for a verified recipient. Link your number on the Account page (the **Your account** entry in the menu) to see the full results under **My reports**. See the [setup guide](docs/whatsapp-bot.md) and [receive-only fallback](docs/demo-fallback.md).
+- **WhatsApp bot (static analysis only).** Forward a message, link, image or document (up to 5 files, 25 MB in total) to the bot. It runs the same analysis as the website and can reply with the verdict, reasons and report link. Two-way messaging was verified with a live greeting on the Meta test number for a verified recipient. Link your number on the Account page (the **Your account** entry in the menu) to see the full results under **My reports**. See the [setup guide](docs/whatsapp-bot.md) and [receive-only fallback](docs/demo-fallback.md).
 - [Privacy policy](frontend/public/privacy.html), served at `/privacy.html`.
 
 ## Gmail extension
