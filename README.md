@@ -140,11 +140,12 @@ One function reconciles the label and the 0–100 score (the more severe wins) i
 - **Sandbox behaviour** — for deeper analyses, what each attachment did in your VM (rules matched, Defender blocks, processes), updating live while it runs
 - **Trusted domains** — senders you trust lower the risk only when SPF, DKIM and DMARC prove the email is genuine; the same page holds the analysis-animation setting and pairs your sandbox. Saving trusted domains and the retention period needs sign-in: each account has its own, applied to the emails it analyses while signed in
 - **Ask E-TAP** — the SOC Assistant for the open report or all past investigations, plus **PDF/JSON export**
+- **Look and feel** — a short, skippable sea-scene landing animation, a day and night theme with a switch, a menu that opens on hover, a link to the documentation, and a WhatsApp notice. Sign-in and the WhatsApp link have their own **Account** page
 
 ## Optional sign-in and the WhatsApp bot
 
-- **Sign-in (optional, free).** Settings → Account: enter your email, then the 6-digit code we send. Signed-in users get a **My reports** filter; nobody has to sign in to check a message. Details in [CONTEXT.md](CONTEXT.md).
-- **WhatsApp bot (static analysis only).** Forward a message, link, image or document (up to 5 files, 25 MB) to the bot. It runs the same analysis as the website and can reply with the verdict, reasons and report link. Two-way messaging was verified with a live greeting on the Meta test number for a verified recipient. Link your number in Settings → WhatsApp to see the full results under **My reports**. See the [setup guide](docs/whatsapp-bot.md) and [receive-only fallback](docs/demo-fallback.md).
+- **Sign-in (optional, free).** Open **Sign in** in the menu, enter your email, then the 6-digit code we send. Signed-in users get a **My reports** filter; nobody has to sign in to check a message. Details in [CONTEXT.md](CONTEXT.md).
+- **WhatsApp bot (static analysis only).** Forward a message, link, image or document (up to 5 files, 25 MB) to the bot. It runs the same analysis as the website and can reply with the verdict, reasons and report link. Two-way messaging was verified with a live greeting on the Meta test number for a verified recipient. Link your number on the Account page (the **Your account** entry in the menu) to see the full results under **My reports**. See the [setup guide](docs/whatsapp-bot.md) and [receive-only fallback](docs/demo-fallback.md).
 - [Privacy policy](frontend/public/privacy.html), served at `/privacy.html`.
 
 ## Gmail extension

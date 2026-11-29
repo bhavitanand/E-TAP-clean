@@ -668,7 +668,7 @@ Backend (`.env` at repo root locally; host settings in production — never in t
 | `META_PHONE_NUMBER_ID`, `META_ACCESS_TOKEN`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_GRAPH_VERSION` | — | Meta WhatsApp Cloud API route (use a system-user token; the temporary one expires in about a day) |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM`, `PUBLIC_API_URL` | — | Twilio sandbox route (alternative; needs a paid account to set the incoming webhook) |
 | `PUBLIC_FRONTEND_URL`, `WHATSAPP_MAX_PER_HOUR` | —, `10` | report links in bot replies; per-number limit |
-| `WHATSAPP_REPLIES`, `WHATSAPP_BOT_NUMBER` | `1`, — | `0` = receive-only, never try to send a reply (use while Meta restricts the account; send attempts and failed deliveries are logged by error code); the bot number shown in Settings when linking |
+| `WHATSAPP_REPLIES`, `WHATSAPP_BOT_NUMBER` | `1`, — | `0` = receive-only, never try to send a reply (use while Meta restricts the account; send attempts and failed deliveries are logged by error code); the bot number shown on the Account page when linking |
 | `CLOUDINARY_OCR`, `CLOUDINARY_MODERATION` | `0` | request the `adv_ocr` / `aws_rek` add-ons on upload; leave off unless installed in the Cloudinary console (an add-on error retries the upload without add-ons) |
 
 Frontend: `VITE_API_BASE_URL` (empty in dev to use the proxy; the Render URL on Vercel) and `VITE_TIMELINE_PACING` (`off` builds with the Fast animation and locks the Settings choice; otherwise each user picks Full or Fast in Settings, default Full).
