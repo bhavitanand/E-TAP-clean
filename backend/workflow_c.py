@@ -22,7 +22,7 @@ def _owner(request, required=False):
     from login import current_user
     owner = current_user(request)
     if required and not owner:
-        raise HTTPException(401, 'Sign in (Settings, Account) to change this setting.')
+        raise HTTPException(401, 'Sign in (the Sign in page in the menu) to change this setting.')
     return owner
 
 
