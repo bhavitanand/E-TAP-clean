@@ -2,7 +2,13 @@
 
 E-TAP was built across several hackathons, with separate repos and deployments. This repo is the clean, fully open-source line (v6.0 onward). Earlier versions live in the team's original repo: https://github.com/Krish-Anand-dev/E-TAP/releases
 
-## Unreleased - Trust (v8.2)
+## v8.2 - Trust (Dec 2026)
+Hard evidence can no longer be argued down, the weakly tested core modules are now tested (and the tests found four real bugs), and the XGBoost step is documented honestly.
+- Fixed: a message signed by a lookalike domain (`evilpaypal.com`) counted as aligned with the real one (`paypal.com`) in the DKIM check
+- Fixed: an Outlook `.msg` whose sender is only a name ("Billing Team") had the first word stored as the sender's email address
+- Fixed: the SOC assistant could still search, quote and send to the AI model reports that were past their retention
+- Fixed: the triage model could take another domain's age (often a link target) as the sender's, making an unresolvable sender look established
+- Tests for SPF/DKIM/DMARC evaluation, `.msg` parsing, the database connection and the SOC assistant (each was 10 to 50% covered; now 92 to 100%); the CI coverage floor rises from 74% to 77%
 - The XGBoost triage step has a model card (`docs/model-card-xgboost-triage.md`) that says what it does, what it cannot see, and what is still unknown about its training data. The model now loads from XGBoost's own file format, which cannot run code, and retraining records where its data came from
 - A set of fixed phishing and normal emails now runs on every push, so a change that makes a known phishing message look safe, or a normal one look dangerous, fails the build and names the message. It is a safety net for changes, not a measure of detection quality
 - Hard evidence now sets a minimum risk score the AI step cannot lower: a file flagged by several antivirus engines, an executable disguised as a document, or a macro that launches PowerShell can no longer be scored "safe" because the email's own text asks for it. The report shows when the minimum was applied and why.
