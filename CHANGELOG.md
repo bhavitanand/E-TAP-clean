@@ -2,6 +2,9 @@
 
 E-TAP was built across several hackathons, with separate repos and deployments. This repo is the clean, fully open-source line (v6.0 onward). Earlier versions live in the team's original repo: https://github.com/Krish-Anand-dev/E-TAP/releases
 
+## Unreleased - Trust (v8.2)
+- Hard evidence now sets a minimum risk score the AI step cannot lower: a file flagged by several antivirus engines, an executable disguised as a document, or a macro that launches PowerShell can no longer be scored "safe" because the email's own text asks for it. The report shows when the minimum was applied and why.
+
 ## v8.1 - New look, security fixes and housekeeping (Dec 2026)
 A new look brought over from the team repository, security fixes, and a round of housekeeping so the project is easier to build, check and run.
 - New look: a skippable sea-scene landing animation, day and night themes, a menu that opens on hover, and sign-in and the WhatsApp link on their own Account page

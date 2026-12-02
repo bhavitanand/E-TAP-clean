@@ -100,11 +100,7 @@ def analyze_attachment(raw_attachment: dict) -> dict:
         )
 
     lowered_name = filename.lower()
-    suspicious_double_ext = any(
-        lowered_name.endswith(ext) and lowered_name.count(".") >= 2
-        and any(mid in lowered_name for mid in (".pdf.", ".doc.", ".jpg.", ".png.", ".txt."))
-        for ext in (".exe", ".scr", ".bat", ".cmd", ".js", ".vbs", ".msi", ".ps1")
-    )
+    suspicious_double_ext = has_decoy_double_extension(filename)
     if suspicious_double_ext:
         result["flags"].append("filename has a suspicious double extension")
 
@@ -150,11 +146,7 @@ def analyze_attachment(raw_attachment: dict) -> dict:
             # Must never crash attachment forensics
             result["qr_status"] = "scan_failed"
 
-    executable_types = {"application/x-msdownload", "application/x-elf"}
-    disguised_executable = (
-        actual_type in executable_types
-        and not lowered_name.endswith((".exe", ".dll", ".scr", ".msi"))
-    )
+    disguised_executable = is_disguised_executable(actual_type, filename)
 
     result["suspicious"] = bool(
         mismatch
@@ -167,6 +159,25 @@ def analyze_attachment(raw_attachment: dict) -> dict:
         result["flags"].append("executable content disguised with a non-executable filename")
 
     return result
+
+
+EXECUTABLE_TYPES = {"application/x-msdownload", "application/x-elf"}
+_EXECUTABLE_NAMES = (".exe", ".dll", ".scr", ".msi")
+
+
+def has_decoy_double_extension(filename: str) -> bool:
+    """A runnable file dressed as a document: invoice.pdf.exe, scan.doc.js."""
+    lowered = (filename or "").lower()
+    return any(
+        lowered.endswith(ext) and lowered.count(".") >= 2
+        and any(mid in lowered for mid in (".pdf.", ".doc.", ".jpg.", ".png.", ".txt."))
+        for ext in (".exe", ".scr", ".bat", ".cmd", ".js", ".vbs", ".msi", ".ps1")
+    )
+
+
+def is_disguised_executable(actual_type: str, filename: str) -> bool:
+    """Executable content under a name that does not say so (a program called invoice.pdf)."""
+    return actual_type in EXECUTABLE_TYPES and not (filename or "").lower().endswith(_EXECUTABLE_NAMES)
 
 
 def analyze_attachments(attachments: list[dict]) -> dict:

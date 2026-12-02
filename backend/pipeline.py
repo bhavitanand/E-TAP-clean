@@ -31,6 +31,7 @@ from threat_intel import enrich_iocs, attach_hop_geo
 from correlation import correlate_and_store
 from db import connection, repository
 from ai_engine.stage_g import analyze_with_stage_g
+from evidence_floor import apply_floor, compute_floor
 from verdicts import finalize_verdict, LIKELY_LEGITIMATE
 from evidence import build_evidence_ledger, build_evidence_report, compact_ledger
 from provider_status import build_provider_status
@@ -506,6 +507,13 @@ def _run_parsed_pipeline(parsed_email, source: str | None = None, progress=None,
 
     progress("verdict", "running")
     decision = finalize_verdict(final_assessment.get("verdict"), final_assessment.get("risk_score"))
+    # Hard evidence (a known-malicious file or link, a disguised program, an auto-running macro)
+    # sets a minimum score the AI cannot talk its way under. It only ever raises the score.
+    floor = compute_floor(threat_intel_analysis, _atts)
+    if floor["signals"]:
+        final_assessment = apply_floor(final_assessment, floor)
+        ai_analysis["final_assessment"] = final_assessment
+        decision = finalize_verdict(final_assessment.get("verdict"), final_assessment.get("risk_score"))
     # The sandbox may only raise a score, so what it already saw these files do
     # still counts when the same email is analyzed again.
     carried_sandbox = _carried_sandbox(previous, _atts)
@@ -553,6 +561,7 @@ def _run_parsed_pipeline(parsed_email, source: str | None = None, progress=None,
         "fallback_reason": fallback_reason,
         "gemini_skipped_by_triage": gemini_skipped,
         "verdict_reconciled": decision["reconciled"],
+        "evidence_floor_applied": bool((final_assessment.get("evidence_floor") or {}).get("applied")),
         "verdict_original": decision["original_label"],
     }
     provider_status = build_provider_status(

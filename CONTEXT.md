@@ -116,6 +116,7 @@ E-TAP/
 │   ├── analysis_jobs.py      background analysis jobs with live per-stage progress
 │   ├── run_pipeline.py       CLI: python run_pipeline.py file.eml
 │   ├── verdicts.py           canonical labels, thresholds, bands, finalize_verdict()
+│   ├── evidence_floor.py     minimum score set by hard evidence, so the AI step cannot talk it down
 │   ├── evidence.py           evidence ledger + evidence_report (schema v2)
 │   ├── privacy.py            URL lookup policy, Gemini sanitizer, privacy report
 │   ├── cloudinary_store.py   optional Cloudinary image evidence store: upload, blurred previews, optional OCR/moderation add-ons, delete
@@ -411,6 +412,8 @@ Produces the response (also persisted): `email_id, risk_score, verdict, verdict_
 | HIGH-RISK PHISHING | 85 | danger |
 
 `finalize_verdict(raw_label, score)` normalises any spelling (`"Likely Malicious"`, `"clean"`, `"Highly Suspicious / Malicious"`…) and takes the **more severe** of label and score; `reconciled` and `original_label` keep the disagreement visible.
+
+**Evidence floor** (`evidence_floor.py`): a deterministic minimum score that the AI assessment can raise but never lower, so text inside an email cannot talk the score down against hard evidence. Rules: a file hash flagged by 5 or more VirusTotal engines sets 85 (3 to 4 sets 65); a URL flagged by 3 or more engines sets 85; a domain flagged by 3 or more sets 65; an executable disguised as another file type (or a decoy double extension on an executable) sets 85, on a script sets 65; an auto-running macro with suspicious actions sets 65, or 85 when it launches PowerShell or cmd. When the floor is higher than the AI's score, the final assessment carries `evidence_floor {floor, applied, ai_score, signals}`, a line in `supporting_evidence` says the minimum came from evidence, and `analysis_provenance.evidence_floor_applied` is true. The verdict is then recomputed from the raised score.
 
 **Evidence ledger** (`backend/evidence.py`, `SCHEMA_VERSION = 2`). Each item: `id, kind (observed|reputation|ai_inferred), section, title, detail, status (present|absent|unavailable), direction (raises_risk|lowers_risk|neutral), weight (strong|weak), why, source, grounding, evidence_ids, data`, plus v2 fields (raw observation, normalised explanation, provenance/source type, supports/contradicts). ID families:
 
