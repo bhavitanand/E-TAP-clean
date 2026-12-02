@@ -2,8 +2,8 @@
 
 E-TAP was built across several hackathons, with separate repos and deployments. This repo is the clean, fully open-source line (v6.0 onward). Earlier versions live in the team's original repo: https://github.com/Krish-Anand-dev/E-TAP/releases
 
-## Unreleased
-A new look, brought over from the team repository, and security fixes.
+## v8.1 - New look, security fixes and housekeeping (Dec 2026)
+A new look brought over from the team repository, security fixes, and a round of housekeeping so the project is easier to build, check and run.
 - New look: a skippable sea-scene landing animation, day and night themes, a menu that opens on hover, and sign-in and the WhatsApp link on their own Account page
 - Deleting every report at once is off unless the server turns it on
 - Trusted domains and the retention period belong to a signed-in account instead of being shared by everyone
@@ -13,6 +13,11 @@ A new look, brought over from the team repository, and security fixes.
 - Common mail providers no longer link unrelated emails into one campaign
 - Rate limits count each visitor separately once `TRUSTED_PROXY_HOPS` is set
 - Sign-in code tries are counted atomically, and re-analysing a report keeps its sandbox result
+- Builds are reproducible: every backend dependency is pinned, the server image installs a lock file and runs as a normal user instead of root, and three known vulnerabilities in an indirect dependency and one in the frontend are fixed
+- Automated checks run on every change (tests, linter, vulnerability scan), and dependency updates are proposed weekly
+- Every request has an id (the `X-Request-ID` header) that appears in the server log, and unexpected errors return a clean message with that id
+- Reports past their retention are hidden at once and deleted by a background sweeper, instead of waiting for the next analysis
+- Lint cleanup, and a test that only worked on Python 3.12 now works on the 3.11 the server runs
 
 ## v8.0 - WhatsApp bot (Nov 2026)
 Check a suspicious message without leaving your chat app.

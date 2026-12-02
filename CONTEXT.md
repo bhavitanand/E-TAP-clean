@@ -197,7 +197,7 @@ E-TAP/
 │   │   ├── repository.py     every read/write
 │   │   └── schema.py         collection names + indexes
 │   ├── eval/                 labelled-corpus evaluation harness (+ results/)
-│   └── tests/                55 pytest files, 520 tests plus 9 skipped (all pass)
+│   └── tests/                57 pytest files, 542 tests plus 9 skipped (all pass)
 ├── frontend/                 React 18 + Vite (see §11)
 ├── extension/                Gmail Manifest V3 extension (see §12)
 ├── docs/
@@ -525,7 +525,7 @@ Static analysis only, never the sandbox. A forwarded text, link, image or docume
 
 Implemented in `backend/workflow_c.py`, `recovery.py`, `integrations.py`.
 
-- **Retention:** `finish_analysis` sets `expires_at = now + retention_days` (default 30) and purges expired records on every analysis; `purge_retention.py` is the cron version.
+- **Retention:** `finish_analysis` sets `expires_at = now + retention_days` (default 30, or the signed-in owner's choice). A report past its `expires_at` is hidden from every reader at once (`db.repository.live` and `get_analysis`), and `retention.py` deletes it for good, with its images, campaign links and search vectors, in a background sweep every `RETENTION_SWEEP_MINUTES` (default 60, `0` turns it off, 200 reports per pass). `finish_analysis` also purges on every analysis, and `purge_retention.py` is the standalone version for a cron job. `expires_at` is indexed.
 - **Deletion:** `delete_record` removes the analysis, legacy RAG entries, rebuilds campaign membership, clears stored graph/correlation/RAG snapshots on remaining records and invalidates the graph cache. Not a transaction; cannot recall provider copies.
 - **Review workflow:** states `submitted → analyzed → needs_review | confirmed_malicious | benign_or_spam | unresolved`; history ≤ 200, notes ≤ 2 000 chars; never changes the verdict.
 - **Recovery checklists:** opened email, clicked link/QR, downloaded file, opened attachment, entered password, approved MFA, sent money — deterministic, versioned (`2026-10-18.1`), no device-compromise inference.
@@ -659,6 +659,8 @@ Backend (`.env` at repo root locally; host settings in production — never in t
 | `TRUSTED_PROXY_HOPS` | `0` | how many proxies of yours sit in front of the app; the visitor is that entry of `X-Forwarded-For` counted from the right (Render alone `1`, Cloudflare then Render `2`). At `0` every visitor looks like the proxy |
 | `DEBUG_CLIENT_IP` | unset | `1` serves `/debug/client-ip`, which shows what the host sends so `TRUSTED_PROXY_HOPS` can be chosen; remove it afterwards |
 | `MAX_IMAGE_PIXELS` | `36000000` | images declaring more pixels are not decoded and are reported as `image_too_large` |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`. Every line carries the request id (`request_context.py`); `DEBUG` also logs attachment file names, so do not leave it on |
+| `RETENTION_SWEEP_MINUTES` | `60` | how often expired reports are deleted in the background; `0` turns the sweeper off |
 | `PORT` | `5000` | server port (Render injects it) |
 | `KMP_DUPLICATE_LIB_OK` | set to `TRUE` by `app.py` | avoids an OpenMP clash with torch |
 | `SANDBOX_BACKEND` | `agent` | `agent` (paired user VMs), `virtualbox` (VM on this machine), `replay`, `none` (off) |
@@ -703,7 +705,7 @@ cd frontend && npm test && npm run build
 node --test --test-isolation=none extension/tests/*.test.mjs
 ```
 
-Test suites cover: parsing (`test_parse_any`, `test_single_email`), headers/origin (`test_received_chain_origin`, `test_hop_geo`), attachments/macros/images (`test_attachment_forensics`, `test_macro_behavior`, `test_image_forensics`), links/QR/privacy (`test_links_qr_privacy`), threat intel (`test_threat_intel`, live in `test_threat_intel_live`), triage/classifier, graph diffusion, correlation demo, evidence, verdicts (including frontend parity), provider status, truthfulness, RAG and chat API, the offline pipeline end-to-end, extension original-message parity, analysis jobs and verified trusted senders (`test_analysis_jobs`), and Workflow C (API, response, strategic, trust). The whole suite passes on a clean checkout (520 tests, 9 skipped); the auth-era `test_workflow_c_security.py` was removed together with the authentication layer, and `test_auth_layer_is_gone` keeps that layer from coming back. `tests/run_batch_test.py`, `run_full_pipeline_test.py`, `batch_ioc_test.py`, `generate_sample_outputs.py` are manual scripts.
+Test suites cover: parsing (`test_parse_any`, `test_single_email`), headers/origin (`test_received_chain_origin`, `test_hop_geo`), attachments/macros/images (`test_attachment_forensics`, `test_macro_behavior`, `test_image_forensics`), links/QR/privacy (`test_links_qr_privacy`), threat intel (`test_threat_intel`, live in `test_threat_intel_live`), triage/classifier, graph diffusion, correlation demo, evidence, verdicts (including frontend parity), provider status, truthfulness, RAG and chat API, the offline pipeline end-to-end, extension original-message parity, analysis jobs and verified trusted senders (`test_analysis_jobs`), and Workflow C (API, response, strategic, trust). The whole suite passes on a clean checkout (542 tests, 9 skipped); the auth-era `test_workflow_c_security.py` was removed together with the authentication layer, and `test_auth_layer_is_gone` keeps that layer from coming back. `tests/run_batch_test.py`, `run_full_pipeline_test.py`, `batch_ioc_test.py`, `generate_sample_outputs.py` are manual scripts.
 
 **Evaluation** (`backend/eval/`): `python -m eval.run_eval ../docs/extracted [--use-gemini --live-threat-intel] [--out eval/results]` runs a labelled corpus through the real pipeline with a fresh fake DB per message and reports FPR/FNR with 95% Wilson intervals at three operating points (danger band, caution-or-worse, `high_risk_evidence`). The committed result (`eval/results/report.md`) is a 24-message, offline-only debugging run on 2002-era SpamAssassin mail — **not a benchmark**; it flags 1/15 ham and 0/9 spam at the danger band. No detection-rate claim should be made until a broader, authorised phishing corpus is evaluated with Gemini and live intel enabled.
 
