@@ -548,7 +548,7 @@ Location `frontend/`. React 18, Vite 8 (`@vitejs/plugin-react`), Node >= 22.12. 
 
 **Screen reader announcements**: `utils/progressAnnouncement.js` turns the stage list into one sentence ("Step 3 of 9: Static attachment analysis."), and a visually hidden live region on the Analyze page speaks it only when it changes, then the verdict and score at the end; a failure is announced as an alert naming the step.
 
-**Navigation** (`components/common/Header.jsx`): Dashboard, Analyze email, Reports, Current investigation (enabled once a report is open), Trusted domains. Top bar: engine status, an "Analyzing" pill while a run is active, **New analysis** (resets the investigation and remounts the Analyze page).
+**Navigation** (`components/common/Header.jsx`): Dashboard, Analyze email, Reports, Current investigation (enabled once a report is open), Settings, Account. Top bar: engine status, an "Analyzing" pill while a run is active, **New analysis** (resets the investigation and remounts the Analyze page).
 
 **Pages**
 - **Dashboard** (`pages/OverviewPage.jsx`) — numbers from all stored investigations (`GET /investigations`, falling back to the browser session): emails analysed (and last 7 days), high risk, suspicious, low risk, average risk; risk-over-time area chart, verdict donut, top threat types, and a recent-investigations table whose rows open the report.
@@ -564,7 +564,7 @@ Location `frontend/`. React 18, Vite 8 (`@vitejs/plugin-react`), Node >= 22.12. 
   - Past emails — `HistoricalCorrelationCard` and `ThreatGraph`.
   - Analyst tools (collapsed, last) — `ResponseWorkflow` (review state, recovery checklists, related reports, plain-language summary EN/ES/HI) and `TrustControls` (share pack, retention, delete).
 - **Reports** (`pages/HistoryPage.jsx`) — searchable list with High risk / Suspicious / Low risk filters; the selected report shows a summary card and up to nine stage cards (status Clear / Check / Problem / Skipped / Not run, with numbers) from `stageSummaries`; the *Dynamic attachment analysis* card is left out of a standard run unless the email had attachments, in which case it says they were inspected without being opened.
-- **Trusted domains** (`pages/SettingsPage.jsx`) — add/remove domains as chips (pasted URLs/addresses are reduced to the domain), report retention period, an explanation of verified trust, the **Analysis animation** (Full / Fast) setting and the sandbox pairing card.
+- **Settings** (`pages/SettingsPage.jsx`) — one tab per kind of setting: **Trusted domains** (add/remove domains as chips, pasted URLs/addresses are reduced to the domain, with an explanation of verified trust), **Reports** (retention period), **Analysis animation** (Full / Fast) and **Sandbox** (the pairing card). Trusted domains and retention are saved separately; unsaved edits survive switching tabs and are marked with a dot.
 - **Assistant** (`components/chat/SocChatDrawer.jsx`) — "Ask E-TAP" drawer, This email / All investigations scope, suggested questions, formatted answers (bold, lists), source chips.
 
 **State and helpers**
