@@ -12,6 +12,7 @@ import logging
 from typing import Any, Optional
 import numpy as np
 
+from db.repository import is_expired
 from .embeddings import embed_text, build_summary
 from privacy import sanitize_for_external_ai
 
@@ -82,11 +83,13 @@ def search_similar_investigations(query: str, db, limit: int = 5) -> list[dict[s
                         "verdict": 1,
                         "risk_score": 1,
                         "rag_summary": 1,
+                        "expires_at": 1,
                         "score": {"$meta": "vectorSearchScore"},
                     }
                 },
             ]
-            results = list(target_coll.aggregate(pipeline))
+            # A report past its retention is gone for every reader, even before the sweeper deletes it.
+            results = [r for r in target_coll.aggregate(pipeline) if not is_expired(r)]
             if results:
                 return [
                     {
@@ -118,6 +121,7 @@ def search_similar_investigations(query: str, db, limit: int = 5) -> list[dict[s
                 "ioc_analysis": 1,
                 "rag_summary": 1,
                 "rag_embedding": 1,
+                "expires_at": 1,
                 "correlation": 1,
                 "iocs": 1,
                 "email": 1,
@@ -126,6 +130,8 @@ def search_similar_investigations(query: str, db, limit: int = 5) -> list[dict[s
         )
         candidates: list[dict[str, Any]] = []
         for doc in cursor:
+            if is_expired(doc):
+                continue
             email_id = doc.get("email_id") or str(doc.get("_id"))
             embedding = doc.get("rag_embedding")
             summary = doc.get("rag_summary")
@@ -369,6 +375,9 @@ def answer_query(
                     target_doc = coll.find_one({"_id": email_id})
         except Exception as exc:
             logger.warning("Could not fetch target email document %s: %s", email_id, exc)
+
+    if target_doc and not email_context and is_expired(target_doc):
+        target_doc = None          # a report found by id is also gone once its retention has passed
 
     if target_doc:
         resolved_id = target_doc.get("email_id") or str(target_doc.get("_id") or email_id or "Opened Artifact")
