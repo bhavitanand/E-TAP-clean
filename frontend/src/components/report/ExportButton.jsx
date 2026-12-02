@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import html2canvas from 'html2canvas';
-import { generatePdfPreviewUrl, downloadPdfReport, getReportFilename } from '../../utils/pdfGenerator';
+import { getReportFilename } from '../../utils/reportFilename';
 import PdfPreviewModal from './PdfPreviewModal';
 
 /**
@@ -13,6 +12,7 @@ async function captureMapScreenshot() {
   if (!mapElement) return null;
 
   try {
+    const { default: html2canvas } = await import('html2canvas');   // loaded only when a report is exported
     const canvas = await html2canvas(mapElement, {
       useCORS: true,
       allowTaint: true,
@@ -79,6 +79,7 @@ export function ExportButton({ data = null }) {
     try {
       // Capture live visual Geo Footprint map screenshot from DOM
       const mapImage = await captureMapScreenshot();
+      const { generatePdfPreviewUrl } = await import('../../utils/pdfGenerator');
       const url = generatePdfPreviewUrl(data, { mapImage });
       setPreviewUrl(url);
       setIsPreviewing(true);
@@ -98,6 +99,7 @@ export function ExportButton({ data = null }) {
     setIsGenerating(true);
     try {
       const mapImage = await captureMapScreenshot();
+      const { downloadPdfReport } = await import('../../utils/pdfGenerator');
       downloadPdfReport(data, { mapImage });
     } catch (err) {
       console.error('PDF export failed:', err);
@@ -118,6 +120,7 @@ export function ExportButton({ data = null }) {
     if (!data) return;
     try {
       const mapImage = await captureMapScreenshot();
+      const { downloadPdfReport } = await import('../../utils/pdfGenerator');
       downloadPdfReport(data, { mapImage });
     } catch (err) {
       console.error('PDF export failed:', err);

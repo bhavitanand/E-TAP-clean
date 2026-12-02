@@ -17,6 +17,7 @@ Run these before you open a pull request.
     npm ci
     npm test
     npx vite build
+    npm run check:bundle      # the first-load script must stay under 300 kB
 
 If you change a user-facing feature, update `README.md` and `CONTEXT.md` in the same pull request.
 

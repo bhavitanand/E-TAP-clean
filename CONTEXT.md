@@ -544,6 +544,10 @@ Status table from the original Workflow C record: C1 evidence v2 ✔, C2 recover
 
 Location `frontend/`. React 18, Vite 8 (`@vitejs/plugin-react`), Node >= 22.12. Light cream / navy / red theme: `styles/workspace.css` is the base layer and `styles/v2.css` (loaded last) styles every revamp component. Dev server bound to `127.0.0.1:5173` with a proxy for `/analyze /health /ready /chat /investigations /sandbox /campaigns /preferences /recovery /analytics /baselines` to `127.0.0.1:5000`; production uses `VITE_API_BASE_URL`. Icons are line icons from `components/common/Icon.jsx` (no emojis).
 
+**Loading and failures**: every screen except the welcome page is loaded with `React.lazy` when first opened (`App.jsx`), so the first page ships about 170 kB instead of 1.8 MB (the charts, map, graph and PDF code arrive with the screens that use them; `jspdf` and `html2canvas` only when a report is exported). The Overview and Analyze screens are fetched quietly while the welcome page is showing. `components/common/ErrorBoundary.jsx` wraps the screen area and the chat drawer: a crash shows a message with a way out instead of a blank page, and moving to another screen clears it; a failed download of a screen (offline, or a new release) gets its own wording and a reload button (`utils/errorMessage.js`, which never repeats the error text). `npm run check:bundle` (run in CI after the build) fails if the first-load script passes 300 kB.
+
+**Screen reader announcements**: `utils/progressAnnouncement.js` turns the stage list into one sentence ("Step 3 of 9: Static attachment analysis."), and a visually hidden live region on the Analyze page speaks it only when it changes, then the verdict and score at the end; a failure is announced as an alert naming the step.
+
 **Navigation** (`components/common/Header.jsx`): Dashboard, Analyze email, Reports, Current investigation (enabled once a report is open), Trusted domains. Top bar: engine status, an "Analyzing" pill while a run is active, **New analysis** (resets the investigation and remounts the Analyze page).
 
 **Pages**
@@ -625,7 +629,7 @@ Dev: `pytest`, `httpx` (`requirements-dev.txt`).
 | leaflet, react-leaflet | sender-route map |
 | react-force-graph-2d | threat graph |
 | recharts | overview trend, evidence breakdown |
-| jspdf 4.2.1, jspdf-autotable 5.0.9 | PDF export (html2canvas arrives transitively via jspdf and is imported directly by `ExportButton`) |
+| jspdf 4.2.1, jspdf-autotable 5.0.9, html2canvas 1.4.1 | PDF export (html2canvas captures the map; it is declared here because `ExportButton` imports it directly). Loaded only when a report is exported |
 | vite 8.3.4, @vitejs/plugin-react 6.1.2 | build/dev |
 
 ### External services

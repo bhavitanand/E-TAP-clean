@@ -2,6 +2,11 @@
 
 E-TAP was built across several hackathons, with separate repos and deployments. This repo is the clean, fully open-source line (v6.0 onward). Earlier versions live in the team's original repo: https://github.com/Krish-Anand-dev/E-TAP/releases
 
+## v8.3 - Speed and accessibility (Dec 2026)
+- The first page now loads about 170 kB of code instead of 1.8 MB (58 kB instead of 537 kB compressed): each screen is downloaded when first opened, and the PDF export code only when a report is exported. A check in CI keeps it that way
+- A crash in one screen now shows a message with a way out instead of a blank page, and a screen that fails to download says so and offers a reload
+- Screen readers now hear the analysis progress ("Step 3 of 9: ...") and the final verdict, and a failure is announced as an alert
+
 ## v8.2 - Trust (Dec 2026)
 Hard evidence can no longer be argued down, the weakly tested core modules are now tested (and the tests found four real bugs), and the XGBoost step is documented honestly.
 - Fixed: a message signed by a lookalike domain (`evilpaypal.com`) counted as aligned with the real one (`paypal.com`) in the DKIM check

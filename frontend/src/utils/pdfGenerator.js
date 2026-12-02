@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { getReportFilename } from './reportFilename.js';
 import { bandFor, displayLabel } from './verdict.js';
 import { getGeoMapData } from './geo.js';
 import { flagText } from './flagText.js';
@@ -198,16 +199,7 @@ function pageFooter(doc, generatedAt) {
 // Filename helper
 // ---------------------------------------------------------------------
 
-export function getReportFilename(data) {
-  const base =
-    (data && (data.email_id || data.email?.message_id || data.email?.subject)) || 'report';
-  const cleaned = String(base)
-    .replace(/^urn:uuid:/i, '')
-    .replace(/[^a-zA-Z0-9-_]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 48);
-  return `threat-report-${cleaned || 'unknown'}.pdf`;
-}
+export { getReportFilename };
 
 // ---------------------------------------------------------------------
 // Main entry point

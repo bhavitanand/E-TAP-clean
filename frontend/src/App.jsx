@@ -1,16 +1,26 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { InvestigationProvider, useInvestigation } from './context/InvestigationContext';
-import OverviewPage from './pages/OverviewPage';
-import SettingsPage from './pages/SettingsPage';
-import AccountPage from './pages/AccountPage';
 import Header from './components/common/Header';
-import UploadPage from './pages/UploadPage';
-import DashboardPage from './pages/DashboardPage';
-import HistoryPage from './pages/HistoryPage';
-import SocChatDrawer from './components/chat/SocChatDrawer';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import WelcomePage from './pages/WelcomePage';
 import { shouldShowWelcome } from './utils/welcome';
 import { fetchInvestigation } from './api/analyze';
+
+// Each screen is downloaded when it is first opened, so the first page loads without the charts,
+// map, graph and PDF code that only some screens need.
+const loadOverview = () => import('./pages/OverviewPage');
+const loadUpload = () => import('./pages/UploadPage');
+const OverviewPage = lazy(loadOverview);
+const UploadPage = lazy(loadUpload);
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
+const SocChatDrawer = lazy(() => import('./components/chat/SocChatDrawer'));
+
+function ScreenLoading() {
+  return <div className="screen-loading" role="status">Loading…</div>;
+}
 
 function AppContent() {
   const { setData, setStatus, setError, setActiveFile, persistInvestigation, resetToken } = useInvestigation();
@@ -22,6 +32,13 @@ function AppContent() {
     setWelcome(false);
     setCurrentView(target === 'whatsapp' ? 'account' : 'overview');
   };
+
+  // While the welcome page is showing, quietly fetch the two screens people open first.
+  useEffect(() => {
+    const warm = () => { loadOverview().catch(() => {}); loadUpload().catch(() => {}); };
+    const id = typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(warm) : window.setTimeout(warm, 800);
+    return () => (typeof window.cancelIdleCallback === 'function' ? window.cancelIdleCallback(id) : window.clearTimeout(id));
+  }, []);
 
   // Scroll to the top whenever the user switches page.
   useEffect(() => { window.scrollTo({ top: 0 }); }, [currentView]);
@@ -62,14 +79,22 @@ function AppContent() {
     <div className="app-shell">
       <Header currentView={currentView} setCurrentView={setCurrentView} />
       <div className="workspace-main" id="main-content">
-        {currentView === 'overview' && <OverviewPage navigate={setCurrentView} />}
-        {currentView === 'upload' && <UploadPage key={resetToken} onOpenReport={() => setCurrentView('dashboard')} onOpenSettings={() => setCurrentView('settings')} />}
-        {currentView === 'dashboard' && <DashboardPage navigate={setCurrentView} />}
-        {currentView === 'history' && <HistoryPage onOpenReport={() => setCurrentView('dashboard')} navigate={setCurrentView} />}
-        {currentView === 'settings' && <SettingsPage />}
-        {currentView === 'account' && <AccountPage />}
+        <ErrorBoundary resetKey={currentView} onHome={() => setCurrentView('overview')}>
+          <Suspense fallback={<ScreenLoading />}>
+            {currentView === 'overview' && <OverviewPage navigate={setCurrentView} />}
+            {currentView === 'upload' && <UploadPage key={resetToken} onOpenReport={() => setCurrentView('dashboard')} onOpenSettings={() => setCurrentView('settings')} />}
+            {currentView === 'dashboard' && <DashboardPage navigate={setCurrentView} />}
+            {currentView === 'history' && <HistoryPage onOpenReport={() => setCurrentView('dashboard')} navigate={setCurrentView} />}
+            {currentView === 'settings' && <SettingsPage />}
+            {currentView === 'account' && <AccountPage />}
+          </Suspense>
+        </ErrorBoundary>
       </div>
-      <SocChatDrawer />
+      <ErrorBoundary resetKey="chat">
+        <Suspense fallback={null}>
+          <SocChatDrawer />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }

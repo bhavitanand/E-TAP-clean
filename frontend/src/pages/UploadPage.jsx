@@ -5,6 +5,7 @@ import TimelineCat from '../components/common/TimelineCat';
 import { verdictOf } from '../utils/reportSummary';
 import { agentDownloadUrl, getSandboxPairing, sandboxStateLabel, sandboxStateTone, unpairSandbox } from '../api/sandbox';
 import { getAnimationSpeed } from '../utils/animationSpeed';
+import { nextAnnouncement } from '../utils/progressAnnouncement';
 import { previewEmailFile, whyNotOpened } from '../utils/attachmentPreview';
 import SandboxPairing from '../components/settings/SandboxPairing';
 import MessageComposer from '../components/upload/MessageComposer';
@@ -159,6 +160,17 @@ function catIndex(list) {
 }
 
 // The sandbox row is only shown for deeper analyses; a standard run has nothing to say about it.
+/** Speaks the analysis progress to screen readers: one short sentence when the step changes, nothing otherwise. */
+function ProgressAnnouncer({ stages, finished, failed, result }) {
+  const [spoken, setSpoken] = useState('');
+  const last = useRef('');
+  useEffect(() => {
+    const sentence = nextAnnouncement(last.current, stages, { finished, failed, result });
+    if (sentence) { last.current = sentence; setSpoken(sentence); }
+  }, [stages, finished, failed, result]);
+  return <div className="sr-only" role={failed ? 'alert' : 'status'} aria-live={failed ? 'assertive' : 'polite'} aria-atomic="true">{spoken}</div>;
+}
+
 export function PipelineTimeline({ stages, finished, failed, showSandbox = true }) {
   const list = (stages && stages.length ? stages : DEFAULT_STAGES).filter((s) => showSandbox || s.key !== 'sandbox');
   const completed = list.filter((s) => ['done', 'skipped', 'not_available'].includes(s.state)).length;
@@ -497,6 +509,7 @@ export function UploadPage({ onOpenReport, onOpenSettings }) {
             </div>
             {isWorking && <span className="elapsed"><Icon name="clock" size={16} />{elapsed}s</span>}
           </div>
+          <ProgressAnnouncer stages={paced.shown.length ? paced.shown : (pacingOn ? [] : jobStages)} finished={Boolean(result)} failed={paced.stopped || status === 'error'} result={result} />
           <PipelineTimeline stages={paced.shown.length ? paced.shown : (pacingOn ? [] : jobStages)} finished={Boolean(result)} failed={paced.stopped} showSandbox={deepRun} />
           {result && (
             <div className={`run-result band-${result.band}`}>
