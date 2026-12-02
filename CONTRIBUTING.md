@@ -28,7 +28,7 @@ If you change a user-facing feature, update `README.md` and `CONTEXT.md` in the 
 
 Every push to `main` and every pull request runs the backend, frontend and extension tests, the
 linter, and a scan for known vulnerabilities (`.github/workflows/ci.yml`). A pull request that
-fails them is not ready to merge. Backend test coverage must stay above 74%.
+fails them is not ready to merge. Backend test coverage must stay above 77%.
 
 Backend dependencies are pinned. `backend/requirements.txt` lists the direct ones at exact
 versions, and `backend/requirements.lock` pins every package (the server image installs it).

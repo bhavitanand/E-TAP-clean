@@ -38,7 +38,11 @@ _URGENT_KEYWORDS = {
     "payment", "update required", "critical",
 }
 
-_MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "xgboost_phish_model.pkl")
+_MODELS_DIR = os.path.join(os.path.dirname(__file__), "models")
+# The JSON file is the model in XGBoost's own format: loading it cannot run code. The pickle is the
+# older format of the same model, kept only as a fallback (loading a pickle runs whatever it contains).
+_MODEL_JSON_PATH = os.path.join(_MODELS_DIR, "xgboost_phish_model.json")
+_MODEL_PATH = os.path.join(_MODELS_DIR, "xgboost_phish_model.pkl")
 _TRIAGE_MODEL = None
 _TRIAGE_MODEL_LOADED = False
 
@@ -48,6 +52,16 @@ def _get_model():
     global _TRIAGE_MODEL, _TRIAGE_MODEL_LOADED
     if not _TRIAGE_MODEL_LOADED:
         _TRIAGE_MODEL_LOADED = True
+        if os.path.exists(_MODEL_JSON_PATH):
+            try:
+                from xgboost import XGBClassifier
+                _TRIAGE_MODEL = XGBClassifier()
+                _TRIAGE_MODEL.load_model(_MODEL_JSON_PATH)
+                logger.info("Loaded XGBoost metadata triage model from %s", _MODEL_JSON_PATH)
+                return _TRIAGE_MODEL
+            except Exception as exc:
+                logger.warning("Failed to load XGBoost triage model (%s): %s; trying the pickle", _MODEL_JSON_PATH, exc)
+                _TRIAGE_MODEL = None
         if os.path.exists(_MODEL_PATH):
             try:
                 import joblib
@@ -99,10 +113,9 @@ def extract_features(
     from_email = email.get("from_email") or ""
     sender_domain = from_email.split("@")[-1].strip().lower() if "@" in from_email else ""
 
+    # Only the sender's own domain counts. Using some other domain's age (a link target, say) would let an
+    # unresolvable sender borrow the look of an established one, which is what the model reads as benign.
     info = domain_info.get(sender_domain)
-    if not info and domain_info:
-        # Fall back to first domain record if specific sender not found
-        info = next(iter(domain_info.values()), None)
 
     if isinstance(info, dict):
         raw_age = info.get("age_days")

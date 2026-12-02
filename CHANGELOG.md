@@ -3,6 +3,7 @@
 E-TAP was built across several hackathons, with separate repos and deployments. This repo is the clean, fully open-source line (v6.0 onward). Earlier versions live in the team's original repo: https://github.com/Krish-Anand-dev/E-TAP/releases
 
 ## Unreleased - Trust (v8.2)
+- The XGBoost triage step has a model card (`docs/model-card-xgboost-triage.md`) that says what it does, what it cannot see, and what is still unknown about its training data. The model now loads from XGBoost's own file format, which cannot run code, and retraining records where its data came from
 - A set of fixed phishing and normal emails now runs on every push, so a change that makes a known phishing message look safe, or a normal one look dangerous, fails the build and names the message. It is a safety net for changes, not a measure of detection quality
 - Hard evidence now sets a minimum risk score the AI step cannot lower: a file flagged by several antivirus engines, an executable disguised as a document, or a macro that launches PowerShell can no longer be scored "safe" because the email's own text asks for it. The report shows when the minimum was applied and why.
 

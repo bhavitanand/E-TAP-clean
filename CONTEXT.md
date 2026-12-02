@@ -198,7 +198,7 @@ E-TAP/
 │   │   ├── repository.py     every read/write
 │   │   └── schema.py         collection names + indexes
 │   ├── eval/                 labelled-corpus evaluation harness (+ results/); eval/regression/ holds 14 hand-made cases that CI runs as a tripwire (not a benchmark)
-│   └── tests/                57 pytest files, 542 tests plus 9 skipped (all pass)
+│   └── tests/                63 pytest files, 702 tests plus 9 skipped (all pass)
 ├── frontend/                 React 18 + Vite (see §11)
 ├── extension/                Gmail Manifest V3 extension (see §12)
 ├── docs/

@@ -1,0 +1,10 @@
+{
+  "status": "training data and script for this exact file were not recorded",
+  "note": "Written when the model was audited for v8.2. The facts below were read from the file itself; nothing here is a claim about the training data. Replace this file with the output of ai_engine/train_triage_model.py once the original corpus is available.",
+  "trained_at": null,
+  "data_source": "unknown (to be confirmed with the person who trained it)",
+  "training_csv_sha256": null,
+  "features": ["has_attachment", "num_urls_in_body", "sender_domain_age_days", "auth_spf_pass", "subject_length", "is_urgent_keyword_present"],
+  "observed_in_file": {"boosting_rounds": 100, "max_depth": 6, "learning_rate": 0.3, "note": "these are XGBoost's defaults, not the values in train_triage_model.py (max_depth 4, learning_rate 0.1), so the script as it stands did not produce this file"},
+  "json_copy": "xgboost_phish_model.json was exported from the pickle on the audit date; predictions are identical (checked on 5,000 random inputs, maximum difference 0.0)"
+}

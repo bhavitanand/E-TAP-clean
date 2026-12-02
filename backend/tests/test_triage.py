@@ -61,3 +61,88 @@ class TestTriageModel(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------- v8.2: the sender's own domain age, and how the model is loaded ----------
+
+def _features(domain_info, from_email="x@sender-unknown.example"):
+    from ai_engine.triage_model import extract_features
+    return extract_features({"from_email": from_email, "subject": "hi"}, {}, {}, {}, {"domain_info": domain_info})[0]
+
+
+def test_the_sender_domains_age_is_used_when_known():
+    assert _features({"sender-unknown.example": {"age_days": 400}, "other.example": {"age_days": 9000}})[2] == 400.0
+
+
+def test_another_domains_age_is_never_used_for_the_sender():
+    """A link target's age must not stand in for an unresolvable sender: old domains in the body would make it look established."""
+    assert _features({"old-famous-site.example": {"age_days": 9000}})[2] == -1.0
+
+
+def test_unknown_or_nonsense_age_is_minus_one():
+    for bad in (None, float("nan"), -5, "old"):
+        assert _features({"sender-unknown.example": {"age_days": bad}})[2] == -1.0
+    assert _features({})[2] == -1.0
+
+
+def test_the_json_model_is_what_loads_and_it_matches_the_pickle(monkeypatch):
+    import warnings
+    import joblib
+    import numpy as np
+    from ai_engine import triage_model as tm
+    monkeypatch.setattr(tm, "_TRIAGE_MODEL_LOADED", False)
+    loaded = tm._get_model()
+    assert type(loaded).__name__ == "XGBClassifier"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        old = joblib.load(tm._MODEL_PATH)
+    rng = np.random.default_rng(1)
+    X = np.column_stack([rng.integers(0, 2, 300), rng.integers(0, 10, 300), rng.choice([-1, 30, 900, 5000], 300),
+                         rng.integers(0, 2, 300), rng.integers(3, 100, 300), rng.integers(0, 2, 300)]).astype(float)
+    assert np.allclose(loaded.predict_proba(X), old.predict_proba(X))
+
+
+def test_an_unreadable_json_model_falls_back_to_the_pickle(monkeypatch, tmp_path):
+    from ai_engine import triage_model as tm
+    bad = tmp_path / "broken.json"
+    bad.write_text("{not a model")
+    monkeypatch.setattr(tm, "_MODEL_JSON_PATH", str(bad))
+    monkeypatch.setattr(tm, "_TRIAGE_MODEL_LOADED", False)
+    assert tm._get_model() is not None
+
+
+def test_with_no_model_files_triage_is_unavailable_and_never_calls_anything_safe(monkeypatch, tmp_path):
+    import numpy as np
+    from ai_engine import triage_model as tm
+    monkeypatch.setattr(tm, "_MODEL_JSON_PATH", str(tmp_path / "none.json"))
+    monkeypatch.setattr(tm, "_MODEL_PATH", str(tmp_path / "none.pkl"))
+    monkeypatch.setattr(tm, "_TRIAGE_MODEL_LOADED", False)
+    result = tm.predict_triage(np.zeros((1, 6)))
+    assert result["available"] is False and result["is_safe"] is False
+
+
+def test_the_provenance_record_does_not_claim_more_than_is_known():
+    import json, os
+    from ai_engine import triage_model as tm
+    record = json.load(open(os.path.join(tm._MODELS_DIR, "xgboost_phish_model.provenance.json"), encoding="utf-8"))
+    assert record["features"] == tm.FEATURE_NAMES
+    if record.get("training_csv_sha256") is None:
+        assert "unknown" in record["data_source"] and "not recorded" in record["status"]
+
+
+def test_training_writes_a_provenance_record(monkeypatch, tmp_path):
+    import json
+    from ai_engine import train_triage_model as tr
+    small = tr.generate_synthetic_baseline          # the real generator, asked for a small set so the test is quick
+    monkeypatch.setattr(tr, "generate_synthetic_baseline", lambda n_samples=1200: small(200))
+    for name, filename in (("MODEL_OUT_PATH", "m.pkl"), ("MODEL_JSON_PATH", "m.json"),
+                           ("PROVENANCE_PATH", "m.provenance.json"), ("CSV_DATA_PATH", "data.csv")):
+        monkeypatch.setattr(tr, name, str(tmp_path / filename))
+    monkeypatch.setattr(tr, "MODELS_DIR", str(tmp_path))
+    monkeypatch.setattr(tr.os, "makedirs", lambda *a, **k: None)
+    tr.train()
+    record = json.load(open(tmp_path / "m.provenance.json", encoding="utf-8"))
+    assert record["synthetic"] is True and "not real email" in record["data_source"]
+    assert record["rows"] == 200 and record["class_counts"] == {"benign": 100, "phishing": 100}
+    assert record["features"] == tr.FEATURE_NAMES and len(record["training_csv_sha256"]) == 64
+    assert (tmp_path / "m.json").exists() and (tmp_path / "m.pkl").exists()

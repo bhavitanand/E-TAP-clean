@@ -36,11 +36,11 @@ jobs:
         run: |
           uv pip compile requirements.txt --python-version 3.11.5 --python-platform linux -q -o /tmp/lock.check
           diff <(grep -E "^[a-zA-Z0-9_.-]+==" requirements.lock | sort) <(grep -E "^[a-zA-Z0-9_.-]+==" /tmp/lock.check | sort)
-      - name: Tests (coverage floor 74%)
+      - name: Tests (coverage floor 77%)
         env:
           USE_FAKE_DB: "1"
           THREAT_INTEL_LIVE: "0"
-        run: python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_threat_intel_live.py -W ignore --cov=. --cov-fail-under=74
+        run: python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_threat_intel_live.py -W ignore --cov=. --cov-fail-under=77
       - name: Known vulnerabilities in the locked dependencies
         run: pip-audit -r requirements.lock --progress-spinner off
 
