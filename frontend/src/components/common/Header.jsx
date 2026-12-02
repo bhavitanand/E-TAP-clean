@@ -6,7 +6,7 @@ import { DOCS_URL } from '../../config/links';
 import { loginEmail } from '../../api/session';
 import { ACTIVE_SANDBOX_STATUSES } from '../../utils/sandbox';
 
-const TITLES = { overview: 'Dashboard', upload: 'Analyze email', dashboard: 'Investigation', history: 'Reports', settings: 'Trusted domains', account: 'Account' };
+const TITLES = { overview: 'Dashboard', upload: 'Analyze email', dashboard: 'Investigation', history: 'Reports', settings: 'Settings', account: 'Account' };
 
 export function Header({ currentView, setCurrentView }) {
   const { data, status, backendOnline, lastHealthCheck, resetInvestigation, history } = useInvestigation();
@@ -66,7 +66,7 @@ export function Header({ currentView, setCurrentView }) {
         {nav('dashboard', 'search', 'Current investigation')}
         <div className="sidebar-divider" />
         <p className="nav-group-label">PREFERENCES</p>
-        {nav('settings', 'settings', 'Trusted domains')}
+        {nav('settings', 'settings', 'Settings')}
         {nav('account', 'user', signedIn ? 'Your account' : 'Sign in')}
       </nav>
       <a className="side-docs" href={DOCS_URL} target="_blank" rel="noopener noreferrer" title="Documentation">
