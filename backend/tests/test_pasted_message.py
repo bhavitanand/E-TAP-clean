@@ -22,7 +22,9 @@ def pasted_eml(with_attachment=True) -> bytes:
     msg["Subject"] = "Pasted message: HDFC Bank Alert"
     msg["Message-ID"] = "<pasted-test@etap.local>"
     msg.set_content(TEXT)
-    msg.add_alternative(f'<html><body><p>{TEXT.replace("http://kyc-update-hdfc-secure.top/login", "<a href=\"http://kyc-update-hdfc-secure.top/login\">http://kyc-update-hdfc-secure.top/login</a>")}</p></body></html>', subtype="html")
+    link = "http://kyc-update-hdfc-secure.top/login"
+    html_text = TEXT.replace(link, f'<a href="{link}">{link}</a>')   # no backslash inside an f-string: Python 3.11
+    msg.add_alternative(f'<html><body><p>{html_text}</p></body></html>', subtype="html")
     if with_attachment:
         msg.add_attachment(SCRIPT, maintype="application", subtype="javascript", filename="invoice.js")
     return bytes(msg)
