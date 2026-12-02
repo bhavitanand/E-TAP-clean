@@ -8,6 +8,14 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    groups:
+      # react, react-dom and the React Leaflet packages must move together, or npm cannot install them.
+      react:
+        patterns:
+          - react
+          - react-dom
+          - react-leaflet
+          - "@react-leaflet/*"
   - package-ecosystem: github-actions
     directory: /
     schedule:
