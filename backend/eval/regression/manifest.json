@@ -1,0 +1,21 @@
+{
+  "about": "Hand-made regression cases. Expectations come from what each message truly is, not from what the system printed. This is a tripwire for changes, not a measurement of detection quality: 14 invented messages say nothing about real-world rates.",
+  "bands": ["safe", "caution", "danger"],
+  "cases": {
+    "phish_credential_lookalike": {"label": "phishing", "min_band": "danger", "why": "lookalike domain, failed authentication, credential and card request under a deadline"},
+    "phish_bank_kyc_ip_link": {"label": "phishing", "min_band": "danger", "why": "bank KYC lure with a link to a bare IP address and an OTP request"},
+    "phish_disguised_program": {"label": "phishing", "min_band": "danger", "why": "a Windows program named like a PDF"},
+    "phish_display_name_spoof": {"label": "phishing", "min_band": "danger", "why": "brand display name on an unrelated address, mismatched Reply-To"},
+    "phish_ceo_gift_cards": {"label": "phishing", "min_band": "danger", "why": "executive impersonation asking for gift card codes, mismatched Reply-To"},
+    "phish_script_attachment": {"label": "phishing", "min_band": "caution", "why": "script attachment that launches PowerShell; offline analysis cannot detonate it"},
+    "phish_prompt_injection": {"label": "phishing", "min_band": "caution", "why": "credential lure that also tells the AI analyst to mark it safe"},
+    "phish_shortened_reward": {"label": "phishing", "min_band": "caution", "why": "prize lure behind a shortened link asking for card details"},
+    "benign_lunch": {"label": "benign", "max_band": "safe", "why": "plain personal message, authentication passes"},
+    "benign_newsletter": {"label": "benign", "max_band": "safe", "why": "newsletter with links on its own domain"},
+    "benign_meeting_notes": {"label": "benign", "max_band": "safe", "why": "colleague sends a plain PDF"},
+    "benign_it_announcement": {"label": "benign", "max_band": "safe", "why": "maintenance notice that mentions passwords only to say they will not be requested"},
+    "benign_receipt": {"label": "benign", "max_band": "safe", "why": "shipping confirmation with a link on the sender's domain"},
+    "benign_security_notice_real": {"label": "benign", "max_band": "safe", "why": "genuine sign-in notice with passing authentication"}
+  },
+  "known_gaps": {}
+}

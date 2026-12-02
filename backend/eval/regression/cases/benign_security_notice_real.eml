@@ -1,0 +1,17 @@
+From: Security <no-reply@accounts.example.com>
+To: me@example.org
+Subject: New sign-in to your account
+Date: Tue, 03 Nov 2026 09:30:00 +0000
+Message-ID: <regression-benign_security_notice_real@etap.test>
+Authentication-Results: mx.receiver.example; spf=pass
+ smtp.mailfrom=accounts.example.com; dkim=pass header.d=accounts.example.com;
+ dmarc=pass header.from=accounts.example.com
+Received: from mail.sender.example ([192.0.2.60]) by mx.receiver.example; Tue,
+ 03 Nov 2026 09:30:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+We noticed a new sign-in from Chrome on Windows. If this was you, no action i=
+s needed. You can review recent activity at https://accounts.example.com/secu=
+rity

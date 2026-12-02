@@ -1,0 +1,15 @@
+From: Priya Nair <priya@example.com>
+To: me@example.org
+Subject: Lunch on Friday?
+Date: Tue, 03 Nov 2026 09:30:00 +0000
+Message-ID: <regression-benign_lunch@etap.test>
+Authentication-Results: mx.receiver.example; spf=pass
+ smtp.mailfrom=example.com; dkim=pass header.d=example.com; dmarc=pass
+ header.from=example.com
+Received: from mail.sender.example ([192.0.2.10]) by mx.receiver.example; Tue,
+ 03 Nov 2026 09:30:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hi, are you free for lunch on Friday? Same place as last time. Let me know.

@@ -43,3 +43,4 @@ output/
 # Sandbox run files (samples, telemetry) and local recorded traces
 backend/sandbox/work/
 backend/sandbox/replays/*.xml
+!backend/eval/regression/cases/*.eml

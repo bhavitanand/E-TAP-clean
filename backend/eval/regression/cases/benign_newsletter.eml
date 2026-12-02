@@ -1,0 +1,20 @@
+From: Example Weekly <news@newsletter.example.com>
+To: me@example.org
+Subject: This week at Example
+Date: Tue, 03 Nov 2026 09:30:00 +0000
+Message-ID: <regression-benign_newsletter@etap.test>
+Authentication-Results: mx.receiver.example; spf=pass
+ smtp.mailfrom=newsletter.example.com; dkim=pass
+ header.d=newsletter.example.com; dmarc=pass
+ header.from=newsletter.example.com
+Received: from mail.sender.example ([192.0.2.20]) by mx.receiver.example; Tue,
+ 03 Nov 2026 09:30:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Here is this week's roundup.
+
+Read more: https://www.example.com/blog/weekly-roundup
+
+Unsubscribe: https://www.example.com/unsubscribe

@@ -1,0 +1,17 @@
+From: Rewards <win@prize-center.example>
+To: me@example.org
+Subject: Congratulations! You have won - claim before midnight
+Date: Tue, 03 Nov 2026 09:30:00 +0000
+Message-ID: <regression-phish_shortened_reward@etap.test>
+Authentication-Results: mx.receiver.example; spf=fail
+ smtp.mailfrom=prize-center.example; dkim=none; dmarc=fail
+ header.from=prize-center.example
+Received: from mail.sender.example ([203.0.113.99]) by mx.receiver.example;
+ Tue, 03 Nov 2026 09:30:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+You have been selected for a 500 dollar reward. Claim it now: http://bit.ly/c=
+laim-now-9921
+Offer ends tonight. Enter your card details to cover shipping.

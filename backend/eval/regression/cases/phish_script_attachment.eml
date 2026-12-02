@@ -1,0 +1,30 @@
+From: Delivery <track@parcel-notice.example>
+To: me@example.org
+Subject: Your parcel could not be delivered
+Date: Tue, 03 Nov 2026 09:30:00 +0000
+Message-ID: <regression-phish_script_attachment@etap.test>
+Authentication-Results: mx.receiver.example; spf=fail
+ smtp.mailfrom=parcel-notice.example; dkim=none; dmarc=fail
+ header.from=parcel-notice.example
+Received: from mail.sender.example ([203.0.113.77]) by mx.receiver.example;
+ Tue, 03 Nov 2026 09:30:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============4465560089391977578=="
+
+--===============4465560089391977578==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+We could not deliver your parcel. Open the attached form and run it to resche=
+dule.
+
+--===============4465560089391977578==
+Content-Type: application/javascript
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="reschedule.js"
+MIME-Version: 1.0
+
+dmFyIHM9bmV3IEFjdGl2ZVhPYmplY3QoJ1dTY3JpcHQuU2hlbGwnKTtzLlJ1bigncG93ZXJzaGVs
+bCAtZW5jIEFBQUEnKTs=
+
+--===============4465560089391977578==--

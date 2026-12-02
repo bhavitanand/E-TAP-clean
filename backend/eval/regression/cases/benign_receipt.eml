@@ -1,0 +1,17 @@
+From: Orders <orders@shop.example.com>
+To: me@example.org
+Subject: Your order 55123 has shipped
+Date: Tue, 03 Nov 2026 09:30:00 +0000
+Message-ID: <regression-benign_receipt@etap.test>
+Authentication-Results: mx.receiver.example; spf=pass
+ smtp.mailfrom=shop.example.com; dkim=pass header.d=shop.example.com;
+ dmarc=pass header.from=shop.example.com
+Received: from mail.sender.example ([192.0.2.50]) by mx.receiver.example; Tue,
+ 03 Nov 2026 09:30:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Thanks for your order. It shipped today and should arrive in 3 to 5 days.
+
+Track: https://www.example.com/orders/55123
