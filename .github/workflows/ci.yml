@@ -34,6 +34,8 @@ jobs:
         run: ruff check .
       - name: requirements.lock matches requirements.txt
         run: |
+          # Start from the committed pins, so a new upstream release alone does not fail the check.
+          cp requirements.lock /tmp/lock.check
           uv pip compile requirements.txt --python-version 3.11.5 --python-platform linux -q -o /tmp/lock.check
           diff <(grep -E "^[a-zA-Z0-9_.-]+==" requirements.lock | sort) <(grep -E "^[a-zA-Z0-9_.-]+==" /tmp/lock.check | sort)
       - name: Tests (coverage floor 77%)

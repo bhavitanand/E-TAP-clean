@@ -1,6 +1,6 @@
 # Changelog
 
-E-TAP was built across several hackathons, with separate repos and deployments. This repo is the clean, fully open-source line (v6.0 onward). Earlier versions live in the team's original repo: https://github.com/Krish-Anand-dev/E-TAP/releases
+E-TAP was built across several hackathons, with separate repos and deployments. The `main` branch is the clean, fully open-source line (v6.0 onward). Earlier versions (v1.0 to v5.1) are kept here as tags and releases: https://github.com/bhavitanand/E-TAP-clean/releases
 
 ## v8.3 - Speed and accessibility (Dec 2026)
 - The first page now loads about 170 kB of code instead of 1.8 MB (58 kB instead of 537 kB compressed): each screen is downloaded when first opened, and the PDF export code only when a report is exported. A check in CI keeps it that way
@@ -56,7 +56,7 @@ Built for the "tech for social good" theme. Placed 3rd at Hacktober HackDays 202
 - Build journey documented on Notion
 
 ## v6.0 - E-TAP Clean (Oct 2026)
-A clean, fully open-source restart of the codebase. First version in this repository.
+A clean, fully open-source restart of the codebase. First version of this line.
 - 53 original MIT-licensed detection rules, each with tests
 - VMware Workstation support
 - MCP server so AI agents can use E-TAP as a tool
