@@ -119,7 +119,7 @@ Analyze the following email:
             )
             break
 
-        except Exception as e:
+        except Exception:
             if attempt < 2:
                 print(f"Gemini request failed. Retrying... ({attempt + 1}/3)")
                 time.sleep(5)

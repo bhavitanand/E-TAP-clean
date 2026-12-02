@@ -1,4 +1,3 @@
-import email
 from email.message import EmailMessage
 import numpy as np
 import cv2

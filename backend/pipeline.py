@@ -408,7 +408,7 @@ def _run_parsed_pipeline(parsed_email, source: str | None = None, progress=None,
             threat_intel=threat_intel_analysis,
         )
         triage_result = predict_triage(triage_features)
-    except Exception as triage_exc:
+    except Exception:
         triage_result = {"available": False, "label": None, "confidence": 0.0, "is_safe": False}
 
     triage_safe_threshold = float(os.getenv("TRIAGE_SAFE_THRESHOLD", "0.90"))
@@ -700,7 +700,6 @@ def _run_parsed_pipeline(parsed_email, source: str | None = None, progress=None,
     def _bg_persist_rag(email_id: str, doc_snapshot: dict):
         try:
             from rag.embeddings import build_summary, embed_text
-            from db.schema import ANALYSES_COLLECTION
             rag_sum = build_summary(doc_snapshot)
             rag_vec = embed_text(rag_sum)
             # `db` is captured from the enclosing scope so the worker thread reuses the same handle.

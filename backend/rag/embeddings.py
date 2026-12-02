@@ -10,7 +10,6 @@ import os
 import re
 import hashlib
 import logging
-from typing import Any, Optional
 import numpy as np
 
 logger = logging.getLogger("E-TAP.rag.embeddings")

@@ -13,8 +13,6 @@ Target: is_phishing (0 = Benign, 1 = Phishing)
 """
 
 import os
-import sys
-import argparse
 import numpy as np
 import pandas as pd
 import joblib

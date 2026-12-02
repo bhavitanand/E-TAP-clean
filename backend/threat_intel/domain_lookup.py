@@ -34,7 +34,6 @@ def _first(value):
 import socket
 import contextlib
 import io
-import sys
 
 
 def get_domain_info(domain: str, timeout_seconds: float = 3.0) -> dict:

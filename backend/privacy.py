@@ -289,9 +289,6 @@ def build_privacy_report(
                 n_trim += 1
             else:
                 n_full += 1
-    n_ips = len((iocs or {}).get("ips") or [])
-    n_domains = len((iocs or {}).get("domains") or [])
-    n_hashes = len((iocs or {}).get("hashes") or [])
 
     def ext(provider_id, name, sends, lookups, notes=None):
         entries = [v for v in (lookups or {}).values() if isinstance(v, dict)]

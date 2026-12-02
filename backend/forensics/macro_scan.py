@@ -13,7 +13,6 @@ Never executes anything. Ever.
 """
 
 from __future__ import annotations
-import io
 
 try:
     from oletools.olevba import VBA_Parser

@@ -146,7 +146,7 @@ def analyze_attachment(raw_attachment: dict) -> dict:
                 result["flags"].append(f"hidden QR code containing {len(result['qr_urls'])} URL(s) detected")
             if result["ocr_text"]:
                 result["flags"].append(f"text extracted from image via OCR ({len(result['ocr_text'])} chars)")
-        except Exception as img_exc:
+        except Exception:
             # Must never crash attachment forensics
             result["qr_status"] = "scan_failed"
 

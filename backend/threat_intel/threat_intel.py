@@ -7,7 +7,6 @@ none is interpreted as a benign verdict.
 from __future__ import annotations
 
 import os
-from typing import Any
 
 from .ip_lookup import check_ip_reputation, get_ip_geolocation, is_public_routable_ip
 from .domain_lookup import get_domain_info

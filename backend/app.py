@@ -11,7 +11,7 @@ if load_dotenv is not None:
 import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 try:
-    import torch
+    import torch  # noqa: F401  (local-development workaround: loading torch first avoids an OpenMP clash with xgboost; not installed on the server)
 except ImportError:
     pass
 
@@ -89,8 +89,8 @@ def startup_event():
     try:
         db = get_db()
         print(f"  [DATABASE]  Active Database: '{db.name}'")
-        print(f"  [SECURITY]  Rate limiter configured (per-endpoint limits apply)")
-        print(f"  [SECURITY]  Upload Limit: 25 MB | XSS Iframe Isolation active")
+        print("  [SECURITY]  Rate limiter configured (per-endpoint limits apply)")
+        print("  [SECURITY]  Upload Limit: 25 MB | XSS Iframe Isolation active")
         print(f"  [STATUS]    Ready to receive forensic email artifacts on port {os.environ.get('PORT', '5000')}")
     except Exception as exc:
         print(f"  [DB ERROR]  Connection failed ({type(exc).__name__})")

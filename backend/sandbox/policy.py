@@ -59,7 +59,6 @@ def should_detonate(att_result: dict) -> bool:
     filename = att_result.get("filename", "")
     size = att_result.get("size_bytes", 0)
     actual_type = att_result.get("actual_type", "")
-    declared_type = att_result.get("declared_type", "")
 
     # Size check
     if size > MAX_DETONATION_SIZE:

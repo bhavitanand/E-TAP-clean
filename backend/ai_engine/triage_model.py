@@ -14,7 +14,6 @@ gracefully, letting the pipeline proceed to Gemini as normal.
 from __future__ import annotations
 
 import os
-import re
 import logging
 from typing import Any, Optional
 import numpy as np

@@ -146,7 +146,6 @@ def build_provider_status(*, threat_intel: dict, iocs: dict, threat_intel_live: 
                           final_assessment: dict, gemini_skipped: bool) -> dict:
     """Build one safe, UI-ready provider status object for a completed analysis."""
     ti = threat_intel or {}
-    ioc = iocs or {}
     providers = {
         "gemini": _gemini_status(final_assessment, gemini_skipped=gemini_skipped),
         "virustotal": _provider_from_lookups(

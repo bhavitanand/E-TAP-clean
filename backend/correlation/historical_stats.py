@@ -17,7 +17,6 @@ from typing import Any, Optional
 
 from correlation.common_providers import is_common_provider
 from db import repository
-from db.schema import ANALYSES_COLLECTION
 
 
 def _parse_timestamp(val: Any) -> Optional[datetime]:

@@ -16,13 +16,16 @@ from __future__ import annotations
 import json
 import logging
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .main import analyze_email as gemini_content_analysis
 from .main import calculate_content_risk
 from .main import _get_gemini_client, DEFAULT_GEMINI_MODEL
 from .prompts import SYSTEM_PROMPT
 from .schemas import EmailAnalysis, FinalAssessment
+
+if TYPE_CHECKING:
+    from .schemas import CombinedAssessment  # the name in the annotation below; imported at runtime inside the function
 
 try:
     from dotenv import load_dotenv

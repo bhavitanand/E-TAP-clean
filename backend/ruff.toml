@@ -1,0 +1,10 @@
+# Only real mistakes: unused imports and variables, syntax errors, mutable default arguments.
+target-version = "py311"
+extend-exclude = ["eval/results", "verify_all_models.py"]
+
+[lint]
+select = ["F", "E9", "B006", "B015", "B018"]
+
+[lint.per-file-ignores]
+# Tests import fixtures from other test files and use them by parameter name, which a linter reads as unused.
+"tests/**" = ["F401", "F811"]

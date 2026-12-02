@@ -484,7 +484,6 @@ def _link_analysis_items(link_analysis: Optional[dict], iocs: dict, input_mode: 
     for i, link in enumerate(flagged[:_MAX_LINK_ITEMS]):
         direction, weight = _link_risk(link)
         flags = [f for f in link["flags"] if f in _FLAG_WORDS]
-        shown = link.get("display_text") or ""
         if link.get("display_host"):
             title = f"A link says “{_clip(link['display_host'], 50)}” but goes to {_host_label(link)}"
         elif "text_names_brand_link_goes_elsewhere" in flags:
@@ -648,7 +647,7 @@ def _reputation_items(threat_intel: Optional[dict]) -> list[dict]:
             continue
         flagged: list[tuple[str, dict]] = []
         unavailable: list[str] = []
-        clean = unseen = young = aged = 0
+        clean = unseen = aged = 0
         young_list: list[tuple[str, int]] = []
 
         for indicator, info in data.items():

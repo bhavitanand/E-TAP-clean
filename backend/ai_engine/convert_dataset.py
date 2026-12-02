@@ -14,7 +14,7 @@ import pandas as pd
 
 # Add parent path for imports
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-from ai_engine.triage_model import _URGENT_KEYWORDS, FEATURE_NAMES
+from ai_engine.triage_model import _URGENT_KEYWORDS
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 INPUT_CSV = os.path.join(DATA_DIR, "archive(1)", "Phishing_Email.csv")
