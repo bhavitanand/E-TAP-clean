@@ -55,7 +55,9 @@ def parse_msg(file_path: str) -> ParsedEmail:
         from email.utils import parseaddr
         display_name, email_addr = parseaddr(result.from_raw or "")
         result.from_display_name = display_name or (msg.sender if msg.sender and "@" not in msg.sender else None)
-        result.from_email = email_addr or (msg.sender if msg.sender and "@" in (msg.sender or "") else None)
+        # parseaddr() returns the first word of a bare name ("Billing Team" -> "Billing") as if it
+        # were an address; only something with an @ is one.
+        result.from_email = email_addr if "@" in (email_addr or "") else (msg.sender if msg.sender and "@" in msg.sender else None)
 
         # reply-to isn't always exposed directly by extract-msg; check header dict if available
         try:
