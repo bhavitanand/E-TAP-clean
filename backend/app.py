@@ -21,8 +21,11 @@ from typing import Any, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from client_ip import client_ip, client_ip_key
+from db.repository import live as live_reports
+from request_context import configure_logging, new_request_id, reset_request_id, set_request_id
 from slowapi.errors import RateLimitExceeded
 
 from email_parser.unified_parser import UnsupportedFileTypeError
@@ -31,6 +34,7 @@ from verdicts import finalize_verdict
 from evidence import build_for_stored_record
 from share_card import for_report as share_card_for_report
 
+configure_logging()
 logger = logging.getLogger("E-TAP.api")
 
 # Rate limiting: 30 requests per minute per IP address on /analyze (generous for demo/analyst)
@@ -53,6 +57,24 @@ if os.getenv("DEBUG_CLIENT_IP", "").strip() == "1":
         }
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+
+@app.middleware("http")
+async def request_id_middleware(request: Request, call_next):
+    """Give each request an id (logged, and returned in X-Request-ID) and log unexpected failures with it."""
+    request_id = new_request_id(request.headers.get("x-request-id"))
+    token = set_request_id(request_id)
+    try:
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+            response = JSONResponse({"detail": "Internal server error", "request_id": request_id}, status_code=500)
+    finally:
+        reset_request_id(token)
+    response.headers["X-Request-ID"] = request_id
+    return response
+
+
 # CORS uses explicit origins in both local development and production.
 allowed_origins_raw = os.environ.get("ALLOWED_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173")
 allowed_origins = [o.strip() for o in allowed_origins_raw.split(",") if o.strip()]
@@ -62,6 +84,7 @@ app.add_middleware(
     allow_origins=allowed_origins,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Request-ID"],
 )
 
 MAX_UPLOAD_SIZE = 25 * 1024 * 1024  # 25 MB max upload limit
@@ -70,6 +93,7 @@ MAX_UPLOAD_SIZE = 25 * 1024 * 1024  # 25 MB max upload limit
 @app.on_event("startup")
 def startup_event():
     from db.connection import get_db
+    from retention import start_sweeper
 
     uri = os.environ.get("MONGODB_URI", "")
     is_atlas = "mongodb+srv" in uri or ".mongodb.net" in uri
@@ -95,6 +119,13 @@ def startup_event():
     except Exception as exc:
         print(f"  [DB ERROR]  Connection failed ({type(exc).__name__})")
     print("=" * 68 + "\n")
+
+    # Reports past their retention are deleted in the background, not only when another analysis finishes.
+    try:
+        if start_sweeper():
+            print("  [RETENTION] Expired-report sweeper started")
+    except Exception as exc:
+        print(f"  [RETENTION] Sweeper not started ({type(exc).__name__})")
 
     # Paired-agent sandbox: sweep expired jobs and their sample bytes in the background.
     if os.environ.get("SANDBOX_BACKEND", "agent").strip().lower() == "agent":
@@ -290,8 +321,8 @@ async def investigations(request: Request, offset: int = 0, limit: int = 50, min
             raise HTTPException(401, 'Sign in to see your own reports.')
         query = {'owner_email': owner}
     fields = {'subject': 1, 'verdict': 1, 'risk_score': 1, 'verdict_band': 1, 'analyzed_at': 1, 'from_email': 1,
-              'campaign_id': 1, 'workflow.state': 1, 'content_analysis.attack_type': 1}
-    docs = list(get_db()['analyzed_emails'].find(query, fields).sort('analyzed_at', -1))
+              'campaign_id': 1, 'workflow.state': 1, 'content_analysis.attack_type': 1, 'expires_at': 1}
+    docs = live_reports(list(get_db()['analyzed_emails'].find(query, fields).sort('analyzed_at', -1)))
     out = []
     for d in docs[offset:offset+limit]:
         decision = finalize_verdict(d.get('verdict'), d.get('risk_score') or 0)
