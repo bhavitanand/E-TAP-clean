@@ -83,12 +83,30 @@ def insert_analysis(db: Any, doc: dict) -> str:
     return str(result.inserted_id)
 
 
-def get_analysis(db: Any, email_id: str) -> Optional[dict]:
-    """Fetch a single analyzed_emails document by its string id."""
+def is_expired(doc: Optional[dict], now: Optional[datetime] = None) -> bool:
+    """True once a report's retention period has passed (a report with no expiry never expires)."""
+    expires = (doc or {}).get('expires_at')
+    if not isinstance(expires, datetime):
+        return False
+    if expires.tzinfo is None:                       # MongoDB hands back naive UTC datetimes
+        expires = expires.replace(tzinfo=timezone.utc)
+    return expires <= (now or datetime.now(timezone.utc))
+
+
+def live(docs: list[dict]) -> list[dict]:
+    """The reports that have not expired. A report past its retention is gone for every reader,
+    even in the hours before the sweeper deletes it."""
+    now = datetime.now(timezone.utc)
+    return [d for d in docs if not is_expired(d, now)]
+
+
+def get_analysis(db: Any, email_id: str, include_expired: bool = False) -> Optional[dict]:
+    """Fetch a single analyzed_emails document by its string id (None once it has expired)."""
     from bson import ObjectId
     collection = db[ANALYSES_COLLECTION]
     key = ObjectId(email_id) if ObjectId.is_valid(str(email_id)) else str(email_id)
-    return collection.find_one({'_id': key}) or collection.find_one({'email_id': str(email_id)})
+    doc = collection.find_one({'_id': key}) or collection.find_one({'email_id': str(email_id)})
+    return doc if include_expired or not is_expired(doc) else None
 
 
 def update_analysis_fields(db: Any, email_id: str, fields: dict) -> bool:
@@ -133,7 +151,7 @@ def find_by_ioc_exact(db: Any, ioc_type: str, values: list[str]) -> list[dict]:
     if not clean_values:
         return []
 
-    return list(db[ANALYSES_COLLECTION].find({f"ioc_analysis.{ioc_type}": {"$in": clean_values}}))
+    return live(list(db[ANALYSES_COLLECTION].find({f"ioc_analysis.{ioc_type}": {"$in": clean_values}})))
 
 
 def get_all_domains(db: Any) -> list[str]:
@@ -144,16 +162,16 @@ def get_all_domains(db: Any) -> list[str]:
 
 def list_recent(db: Any, limit: int = 10) -> list[dict]:
     """Most recent analyses, newest first."""
-    return list(db[ANALYSES_COLLECTION].find({}).sort("analyzed_at", -1).limit(limit))
+    return live(list(db[ANALYSES_COLLECTION].find({}).sort("analyzed_at", -1).limit(limit)))
 
 
 def list_since(db: Any, since: datetime) -> list[dict]:
     """Every analysis performed at or after `since`, newest first."""
-    return list(
+    return live(list(
         db[ANALYSES_COLLECTION]
         .find({"analyzed_at": {"$gte": since}})
         .sort("analyzed_at", -1)
-    )
+    ))
 
 
 # ---------------------------------------------------------------------------

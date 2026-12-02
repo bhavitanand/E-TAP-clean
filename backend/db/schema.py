@@ -80,6 +80,7 @@ def ensure_indexes(db: Any) -> None:
     # Atlas deployments do not need an index migration.
     analyses.create_index([("owner_id", 1), ("message_id", 1)], unique=True, partialFilterExpression={"message_id": {"$type": "string"}}, name="owner_message")
     analyses.create_index("analyzed_at")
+    analyses.create_index("expires_at")
     analyses.create_index("campaign_id")
     analyses.create_index("ioc_analysis.ips")
     analyses.create_index("ioc_analysis.domains")

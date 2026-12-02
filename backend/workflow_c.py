@@ -1,4 +1,5 @@
 """Trust and response features (review workflow, retention, sharing). No dynamic attachment execution."""
+from db.repository import live as live_reports
 from datetime import datetime, timedelta, timezone
 import os
 import re
@@ -261,7 +262,7 @@ def related(email_id: str):
     tokens = set(re.findall(r'\w+', (doc.get('subject') or '').lower()))
     own_iocs = {v for v in _indicators(doc) if not is_common_provider(v)}
     matches = []
-    candidates = list(get_db()['analyzed_emails'].find({}).sort('analyzed_at',-1).limit(200))
+    candidates = live_reports(list(get_db()['analyzed_emails'].find({}).sort('analyzed_at',-1).limit(200)))
     for other in candidates:
         if str(other['_id']) == email_id:
             continue
@@ -323,7 +324,7 @@ def feedback(email_id: str, payload: Feedback):
 @router.get('/analytics')
 def analytics():
     from collections import Counter
-    docs = list(get_db()['analyzed_emails'].find({}).sort('analyzed_at',-1).limit(5000))
+    docs = live_reports(list(get_db()['analyzed_emails'].find({}).sort('analyzed_at',-1).limit(5000)))
     outcomes = Counter((d.get('workflow') or {}).get('state','unrecorded') for d in docs)
     provider = Counter()
     latencies, triage = [], []
