@@ -14,7 +14,7 @@ TIER 2 — Live DNS fallback (when headers are missing):
     widely adopted, won't have these headers at all. In that case we
     perform our OWN best-effort live evaluation:
       - SPF: fetch the domain's SPF TXT record, parse its mechanisms
-        (ip4/ip6/a/mx/include/all), and check if the originating IP is
+        (ip4/ip6/a/include/all; an mx mechanism is not evaluated and is skipped), and check if the originating IP is
         actually authorized. This is a REAL check against REAL DNS data,
         simplified to one level of `include` recursion (full RFC 7208
         supports unlimited recursion + macros, out of scope here, but
@@ -207,6 +207,16 @@ def extract_dkim_signature_info(all_headers: dict) -> Optional[Dict[str, str]]:
     }
 
 
+def _domains_aligned(signing_domain: str, from_domain: Optional[str]) -> bool:
+    """Relaxed alignment: the signer is the From: domain itself or one of its subdomains.
+    A plain suffix test would accept 'evilpaypal.com' for 'paypal.com', so the match must
+    be the whole name or sit behind a dot."""
+    if not from_domain:
+        return False
+    signer, sender = signing_domain.strip().lower().rstrip("."), from_domain.strip().lower().rstrip(".")
+    return signer == sender or signer.endswith("." + sender)
+
+
 def evaluate_dkim_live(all_headers: dict, from_domain: Optional[str]) -> Dict:
     """
     Best-effort DKIM check (NOT full cryptographic verification — see
@@ -224,7 +234,7 @@ def evaluate_dkim_live(all_headers: dict, from_domain: Optional[str]) -> Dict:
     txt_records = _query_txt_records(key_domain)
     key_found = any("v=dkim1" in r.lower() or "p=" in r.lower() for r in txt_records) if txt_records else False
 
-    aligned = bool(from_domain) and sig_info["domain"].lower().endswith(from_domain.lower())
+    aligned = _domains_aligned(sig_info["domain"], from_domain)
 
     if not key_found:
         verdict = "key_not_found"
