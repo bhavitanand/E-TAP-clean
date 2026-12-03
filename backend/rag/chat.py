@@ -341,6 +341,7 @@ def answer_query(
     db,
     email_id: Optional[str] = None,
     email_context: Optional[dict[str, Any]] = None,
+    allowed_ids: Optional[set] = None,
 ) -> dict[str, Any]:
     """
     RAG SOC Assistant query answering.
@@ -440,7 +441,11 @@ Provide a concise, professional SOC analyst response focusing strictly on this o
     # -------------------------------------------------------------
     # 2. MULTI-FILE DATABASE RAG RETRIEVAL (Fallback if no file open)
     # -------------------------------------------------------------
-    retrieved = search_similar_investigations(question, db, limit=5)
+    if allowed_ids is None:
+        retrieved = search_similar_investigations(question, db, limit=5)
+    else:  # only the caller's own reports may be searched
+        ranked = search_similar_investigations(question, db, limit=10_000) if allowed_ids else []
+        retrieved = [r for r in ranked if str(r["email_id"]) in allowed_ids][:5]
 
     if not retrieved:
         return {
