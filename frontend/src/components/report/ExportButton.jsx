@@ -59,7 +59,7 @@ export function ExportButton({ data = null }) {
 
   const exportJson = () => {
     if (!data) return;
-    const jsonStr = JSON.stringify(data, null, 2);
+    const jsonStr = JSON.stringify({ ...data, access_key: undefined }, null, 2); // the key must not travel with an export
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

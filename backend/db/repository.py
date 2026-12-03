@@ -16,6 +16,7 @@ in here silently depends on global state.
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -51,11 +52,22 @@ def _now() -> datetime:
 # analyzed_emails
 # ---------------------------------------------------------------------------
 
+# Set for one request: tells which claimed reports this caller may use again (see access.checker).
+caller_may_reuse: ContextVar = ContextVar("caller_may_reuse", default=None)
+
+
 def find_analysis_by_message_id(db: Any, message_id: str) -> Optional[dict]:
-    """Return an existing analysis with this message_id, if present."""
+    """Return an existing analysis the caller may reuse with this message_id, if present.
+
+    A report with an owner or an access key is reused only by a caller who already has access:
+    anyone else uploading the same email must not be handed that report, its notes and case."""
     if not message_id:
         return None
-    return db[ANALYSES_COLLECTION].find_one({"message_id": message_id})
+    allowed = caller_may_reuse.get()
+    for doc in db[ANALYSES_COLLECTION].find({"message_id": message_id}):
+        if not (doc.get("owner_email") or doc.get("key_hashes")) or (allowed and allowed(doc)):
+            return doc
+    return None
 
 
 def insert_analysis(db: Any, doc: dict) -> str:
@@ -71,7 +83,7 @@ def insert_analysis(db: Any, doc: dict) -> str:
 
     message_id = doc.get("message_id")
     if message_id:
-        existing = collection.find_one({"message_id": message_id})
+        existing = find_analysis_by_message_id(db, message_id)
         if existing:
             collection.update_one(
                 {"_id": existing["_id"]},

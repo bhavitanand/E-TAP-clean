@@ -43,6 +43,7 @@ const EtapAnalysis = (() => {
     function reportUrl(report) {
         const url = new URL(ETAP_CONFIG.appBaseUrl);
         url.searchParams.set('dossier', report.email_id);
+        if (report.access_key) url.hash = `key=${report.access_key}`;
         return url.href;
     }
     return { payloadFor, submit, reportUrl };
