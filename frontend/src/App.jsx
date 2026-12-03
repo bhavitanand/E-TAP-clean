@@ -5,6 +5,7 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import WelcomePage from './pages/WelcomePage';
 import { shouldShowWelcome } from './utils/welcome';
 import { fetchInvestigation } from './api/analyze';
+import { rememberKey } from './api/reportKeys';
 
 // Each screen is downloaded when it is first opened, so the first page loads without the charts,
 // map, graph and PDF code that only some screens need.
@@ -51,6 +52,7 @@ function AppContent() {
     if (!dossierId) return;
 
     deepLinkHandled.current = true;
+    rememberKey(dossierId, new URLSearchParams(window.location.hash.slice(1)).get('key'));
     window.history.replaceState({}, document.title, window.location.pathname);
 
     (async () => {

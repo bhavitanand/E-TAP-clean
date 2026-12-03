@@ -84,7 +84,9 @@ def _set_stage(job: dict, stage: str, state: str, detail: Optional[str] = None) 
 
 
 def _run(job: dict, filename: str, raw_bytes: bytes, source: Optional[str], sandbox: Optional[dict] = None,
-         owner: Optional[str] = None) -> None:
+         owner: Optional[str] = None, may_reuse=None) -> None:
+    from db.repository import caller_may_reuse
+    caller_may_reuse.set(may_reuse)  # always set: worker threads are reused between jobs
     from email_parser.unified_parser import UnsupportedFileTypeError
     from pipeline import analyze_email_upload
     from workflow_c import finish_analysis
@@ -100,6 +102,8 @@ def _run(job: dict, filename: str, raw_bytes: bytes, source: Optional[str], sand
         if owner:
             from login import tag_owner
             tag_owner(report.get("email_id"), owner)
+        from access import issue_key
+        report["access_key"] = issue_key(report.get("email_id"))
         # finish_analysis may apply verified trusted-sender context, so the
         # verdict line reflects the final, stored decision.
         _set_stage(job, "verdict", "done", f"{report.get('verdict')} ({report.get('risk_score')}/100)")
@@ -125,7 +129,7 @@ def _fail(job: dict, message: str) -> None:
 
 
 def start_job(filename: str, raw_bytes: bytes, source: Optional[str] = None,
-              sandbox: Optional[dict] = None, owner: Optional[str] = None) -> dict:
+              sandbox: Optional[dict] = None, owner: Optional[str] = None, may_reuse=None) -> dict:
     _purge_expired()
     job_id = uuid.uuid4().hex
     job = {
@@ -139,7 +143,7 @@ def start_job(filename: str, raw_bytes: bytes, source: Optional[str] = None,
     }
     with _lock:
         _jobs[job_id] = job
-    _executor.submit(_run, job, filename, raw_bytes, source, sandbox, owner)
+    _executor.submit(_run, job, filename, raw_bytes, source, sandbox, owner, may_reuse)
     return _public(job)
 
 

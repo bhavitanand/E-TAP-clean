@@ -32,11 +32,9 @@ def _setting(db, kind, owner):
     return db['preferences'].find_one({'kind': kind, 'owner': owner}) if owner else None
 
 
-def owned(email_id):
-    doc = get_analysis(get_db(), email_id)
-    if doc is None:
-        raise HTTPException(404, 'Investigation not found')
-    return doc
+def owned(email_id, request):
+    from access import require
+    return require(email_id, request)
 
 def _indicators(doc):
     return {v for values in (doc.get('ioc_analysis') or {}).values() if isinstance(values, list) for v in values if isinstance(v, str)}
@@ -176,8 +174,8 @@ def save_preferences(payload: Preferences, request: Request):
     return {**payload.model_dump(), 'applies_to': 'future analyses you make while signed in; delete existing reports separately'}
 
 @router.delete('/investigations/{email_id}')
-def delete_investigation(email_id: str):
-    delete_record(get_db(), owned(email_id))
+def delete_investigation(email_id: str, request: Request):
+    delete_record(get_db(), owned(email_id, request))
     return {'deleted': True}
 
 @router.delete('/investigations')
@@ -215,8 +213,8 @@ def share_pack(doc):
     return {'schema_version': 1, 'report_id': str(doc['_id']), 'verdict': decision['verdict'], 'risk_score': decision['risk_score'], 'header_checks': checks, 'hashes': hashes, 'evidence': evidence, 'reasoning': 'Review the referenced evidence and unavailable checks; this assessment does not establish compromise or safety.', 'limitations': 'Body, addresses, free-form reasoning, filenames and all URL/domain values omitted, including secret-bearing hosts. Original artifact is not included.'}
 
 @router.get('/investigations/{email_id}/share')
-def share(email_id: str):
-    return share_pack(owned(email_id))
+def share(email_id: str, request: Request):
+    return share_pack(owned(email_id, request))
 
 
 @router.get('/recovery')
@@ -234,12 +232,12 @@ class Review(BaseModel):
     explanation: str = Field('', max_length=1000)
 
 @router.get('/investigations/{email_id}/workflow')
-def workflow(email_id: str):
-    return owned(email_id).get('workflow') or {'state':'analyzed', 'history':[], 'notes':[], 'legacy':True}
+def workflow(email_id: str, request: Request):
+    return owned(email_id, request).get('workflow') or {'state':'analyzed', 'history':[], 'notes':[], 'legacy':True}
 
 @router.patch('/investigations/{email_id}/workflow')
-def review(email_id: str, payload: Review):
-    doc = owned(email_id)
+def review(email_id: str, payload: Review, request: Request):
+    doc = owned(email_id, request)
     current = doc.get('workflow') or {'state':'analyzed', 'history':[], 'notes':[]}
     if payload.state not in STATES or payload.state in {'submitted','analyzed'}:
         raise HTTPException(400, 'Invalid review transition')
@@ -253,18 +251,20 @@ def review(email_id: str, payload: Review):
     changed = get_db()['analyzed_emails'].find_one_and_update(query, update)
     if changed is None:
         raise HTTPException(409, 'Review changed; refresh before editing')
-    return workflow(email_id)
+    return workflow(email_id, request)
 
 
 @router.get('/investigations/{email_id}/related')
-def related(email_id: str):
-    doc = owned(email_id)
+def related(email_id: str, request: Request):
+    from access import checker
+    doc = owned(email_id, request)
+    allowed = checker(request)
     tokens = set(re.findall(r'\w+', (doc.get('subject') or '').lower()))
     own_iocs = {v for v in _indicators(doc) if not is_common_provider(v)}
     matches = []
     candidates = live_reports(list(get_db()['analyzed_emails'].find({}).sort('analyzed_at',-1).limit(200)))
     for other in candidates:
-        if str(other['_id']) == email_id:
+        if str(other['_id']) == email_id or not allowed(other):
             continue
         theirs = set(re.findall(r'\w+', (other.get('subject') or '').lower()))
         score = len(tokens & theirs) / max(1,len(tokens | theirs))
@@ -280,8 +280,8 @@ class CaseAssignment(BaseModel):
     assignee: str = Field(..., min_length=1, max_length=80)
 
 @router.put('/investigations/{email_id}/case')
-def assign_case(email_id: str, payload: CaseAssignment):
-    doc = owned(email_id)
+def assign_case(email_id: str, payload: CaseAssignment, request: Request):
+    doc = owned(email_id, request)
     record = {**payload.model_dump(), 'at':now().isoformat(), 'campaign_id':doc.get('campaign_id')}
     if len(doc.get('case_history', [])) >= 100:
         raise HTTPException(409, 'Assignment history limit reached')
@@ -313,8 +313,8 @@ class Feedback(BaseModel):
     value: str
 
 @router.put('/investigations/{email_id}/feedback')
-def feedback(email_id: str, payload: Feedback):
-    doc = owned(email_id)
+def feedback(email_id: str, payload: Feedback, request: Request):
+    doc = owned(email_id, request)
     if payload.value not in {'helpful','incorrect'}:
         raise HTTPException(400,'Unsupported feedback')
     get_db()['analyzed_emails'].update_one({'_id':doc['_id']},{'$set':{'feedback':{'value':payload.value,'at':now().isoformat()}}})
@@ -322,9 +322,12 @@ def feedback(email_id: str, payload: Feedback):
 
 
 @router.get('/analytics')
-def analytics():
+def analytics(request: Request):
     from collections import Counter
+    from access import checker
+    allowed = checker(request)
     docs = live_reports(list(get_db()['analyzed_emails'].find({}).sort('analyzed_at',-1).limit(5000)))
+    docs = [d for d in docs if allowed(d)]
     outcomes = Counter((d.get('workflow') or {}).get('state','unrecorded') for d in docs)
     provider = Counter()
     latencies, triage = [], []

@@ -242,7 +242,9 @@ def reply_text(report: dict, skipped_files: int = 0) -> str:
     if skipped_files:
         lines.append(f"Note: {skipped_files} file(s) could not be checked (over 25 MB, or could not be downloaded).")
     if report.get("email_id"):
-        lines.append(f"Full report: {frontend_url()}/?dossier={report['email_id']}")
+        # The key sits after "#", so it is not sent to the web server or its logs.
+        key = f"#key={report['access_key']}" if report.get("access_key") else ""
+        lines.append(f"Full report: {frontend_url()}/?dossier={report['email_id']}{key}")
     return "\n".join(lines)[:MAX_REPLY_CHARS]
 
 
@@ -315,6 +317,8 @@ def _check_and_reply(text: str, items: list, fetch_one, send, message_sid: str, 
         if sender:
             from login import tag_owner
             tag_owner(report.get("email_id"), owner)  # linked number: it shows under My reports
+        from access import issue_key
+        report["access_key"] = issue_key(report.get("email_id"))
         send(reply_text(report, skipped))
     except Exception as exc:
         logger.warning("WhatsApp analysis failed (%s)", type(exc).__name__)

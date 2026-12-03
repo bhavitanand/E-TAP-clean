@@ -223,10 +223,9 @@ async def get_sandbox_status(request: Request, email_id: str) -> dict:
     from db.connection import get_db
     from db.repository import get_analysis
     from sandbox import current_analysis
+    from access import require
     try:
-        doc = get_analysis(get_db(), email_id)
-        if not doc:
-            raise HTTPException(status_code=404, detail="Investigation not found")
+        doc = require(email_id, request)
         sandbox = current_analysis(email_id, doc.get("sandbox_analysis"))
         doc = get_analysis(get_db(), email_id) or doc
         decision = finalize_verdict(doc.get("verdict"), doc.get("risk_score") or 0)
