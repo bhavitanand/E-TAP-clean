@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { authHeaders } from './session';
+import { rememberKey, keyHeader } from './reportKeys';
 
 // API base URL: defaults to empty string to use Vite's proxy in dev,
 // or import.meta.env.VITE_API_BASE_URL if configured directly (e.g. http://127.0.0.1:5000).
@@ -15,7 +16,16 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use((config) => {
   const headers = authHeaders();
   if (headers.Authorization && !config.headers?.Authorization) config.headers.set('Authorization', headers.Authorization);
+  const keys = keyHeader();
+  if (keys) config.headers.set('X-ETAP-Report-Key', keys);
   return config;
+});
+
+// A finished analysis carries the new report's secret key: keep it in this browser.
+apiClient.interceptors.response.use((response) => {
+  const report = response.data?.report || response.data;
+  if (report?.access_key) rememberKey(report.email_id, report.access_key);
+  return response;
 });
 
 export const askSocAssistant = async (question, emailId = null, emailContext = null) => {

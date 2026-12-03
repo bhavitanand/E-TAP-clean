@@ -26,3 +26,15 @@ _REAL = (
 )
 for _name in _REAL:
     os.environ.pop(_name, None)
+
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def open_access(request, monkeypatch):
+    """Most tests are about what a report does, not who may open it. test_access.py uses the real rules."""
+    if request.module.__name__.endswith("test_access"):
+        return
+    import access
+    monkeypatch.setattr(access, "checker", lambda _request: lambda _doc: True)

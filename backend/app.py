@@ -222,6 +222,9 @@ async def analyze(
 
         # Run heavy synchronous pipeline (WHOIS, VirusTotal, Gemini, DB) in worker thread
         # to ensure the main asyncio event loop never freezes during /health checks
+        from access import checker
+        from db.repository import caller_may_reuse
+        caller_may_reuse.set(checker(request))
         report = await asyncio.to_thread(_guarded_analyze, filename, bytes(raw_bytes), source,
                                          _sandbox_request(request, deep_analysis))
         from workflow_c import finish_analysis
@@ -229,6 +232,8 @@ async def analyze(
         owner = current_user(request)
         final = await asyncio.to_thread(finish_analysis, report, owner)
         tag_owner(final.get("email_id"), owner)
+        from access import issue_key
+        final["access_key"] = issue_key(final.get("email_id"))
         return final
 
     except UnsupportedFileTypeError as exc:
@@ -282,10 +287,11 @@ async def start_analysis_job(
     if source is not None and source not in VALID_SOURCES:
         raise HTTPException(status_code=400, detail="Unsupported analysis source.")
     from analysis_jobs import start_job
+    from access import checker
     from login import current_user
     raw_bytes = await _read_upload(file)
     return start_job(file.filename or "uploaded_email.eml", raw_bytes, source,
-                     _sandbox_request(request, deep_analysis), owner=current_user(request))
+                     _sandbox_request(request, deep_analysis), owner=current_user(request), may_reuse=checker(request))
 
 
 @app.get("/analyze/jobs/{job_id}", response_model=None)
@@ -311,6 +317,7 @@ class ChatRequest(BaseModel):
 async def investigations(request: Request, offset: int = 0, limit: int = 50, mine: bool = False):
     from db.connection import get_db
     from login import current_user
+    from access import checker
     if offset < 0 or offset > 5000 or not 1 <= limit <= 100:
         raise HTTPException(400, 'Invalid page')
     query: dict = {}
@@ -322,7 +329,9 @@ async def investigations(request: Request, offset: int = 0, limit: int = 50, min
         query = {'owner_email': owner}
     fields = {'subject': 1, 'verdict': 1, 'risk_score': 1, 'verdict_band': 1, 'analyzed_at': 1, 'from_email': 1,
               'campaign_id': 1, 'workflow.state': 1, 'content_analysis.attack_type': 1, 'expires_at': 1}
-    docs = live_reports(list(get_db()['analyzed_emails'].find(query, fields).sort('analyzed_at', -1)))
+    fields.update({'owner_email': 1, 'key_hashes': 1})
+    allowed = checker(request)
+    docs = [d for d in live_reports(list(get_db()['analyzed_emails'].find(query, fields).sort('analyzed_at', -1))) if allowed(d)]
     out = []
     for d in docs[offset:offset+limit]:
         decision = finalize_verdict(d.get('verdict'), d.get('risk_score') or 0)
@@ -340,8 +349,19 @@ async def investigations(request: Request, offset: int = 0, limit: int = 50, min
 
 @app.get('/campaigns')
 async def campaigns(request: Request):
-    from correlation.queries import list_campaigns
-    return list_campaigns()
+    from access import checker
+    from db.connection import get_db
+    allowed = checker(request)
+    mine = [d for d in live_reports(list(get_db()['analyzed_emails'].find({}))) if allowed(d)]
+    grouped: dict[str, list] = {}
+    for d in mine:
+        if d.get('campaign_id'):
+            grouped.setdefault(d['campaign_id'], []).append(d)
+    # Built from the caller's own reports only: the stored campaign also holds other people's.
+    return [{'campaign_id': cid, 'members': [str(d['_id']) for d in docs],
+             'shared_infrastructure': sorted({v for d in docs for values in (d.get('ioc_analysis') or {}).values()
+                                              if isinstance(values, list) for v in values if isinstance(v, str)})}
+            for cid, docs in grouped.items()]
 
 
 @app.post("/chat")
@@ -354,16 +374,20 @@ async def chat(request: Request, payload: ChatRequest) -> dict:
         db = get_db()
         if payload.email_context is not None:
             raise HTTPException(400, "Client-supplied investigation context is not accepted; use email_id.")
+        from access import checker, require
+        allowed_ids = None
         if payload.email_id:
-            from db.repository import get_analysis
-            if get_analysis(db, payload.email_id) is None:
-                raise HTTPException(404, "Investigation not found")
+            require(payload.email_id, request)
+        else:
+            allowed = checker(request)
+            allowed_ids = {str(d.get("email_id") or d["_id"]) for d in db["analyzed_emails"].find({}) if allowed(d)}
         return await asyncio.to_thread(
             answer_query,
             payload.question,
             db,
             payload.email_id,
             None,
+            allowed_ids,
         )
     except HTTPException:
         raise
@@ -383,12 +407,9 @@ async def get_investigation(request: Request, email_id: str) -> dict:
     try:
         db = get_db()
         
-        from db.repository import get_analysis
-        doc = get_analysis(db, email_id)
-        
-        if not doc:
-            raise HTTPException(status_code=404, detail="Investigation not found")
-            
+        from access import require
+        doc = require(email_id, request)
+
         # Build the exact same shape that pipeline.py returns to the frontend.
         # DB keys (from correlation/engine.py insert):
         #   subject, from_email, to_email, email_date, source_format,
