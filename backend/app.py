@@ -403,10 +403,7 @@ async def chat(request: Request, payload: ChatRequest) -> dict:
 @limiter.limit("60/minute")
 async def get_investigation(request: Request, email_id: str) -> dict:
     """Retrieve a specific investigation dossier by ID."""
-    from db.connection import get_db
     try:
-        db = get_db()
-        
         from access import require
         doc = require(email_id, request)
 
