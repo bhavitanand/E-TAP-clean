@@ -237,7 +237,7 @@ Double-click `start-agent.cmd`; it goes straight to *Your sandbox: online*. Then
 ### Good to know
 - **Limits:** up to 3 attachments per email, 10 MB each. Scripts and programs are opened first. ZIP files are unpacked and their files opened one by one.
 - **Documents:** nothing clicks inside documents yet, so Office files and PDFs that wait for a click usually come back inconclusive.
-- **Rule coverage:** 36 of the 164 bundled behaviour rules can be evaluated today.
+- **Rule coverage:** all 63 bundled behaviour rules can be evaluated. They are tested with synthetic events, not yet against a broad set of real samples.
 - **Agent window:** the agent runs only while its window is open. There is no background service or Windows auto-start yet.
 - **Problems:**
   - Run `start-agent.cmd check` to see whether the VM is isolated and set up, and what to fix.
@@ -314,7 +314,7 @@ Development notes and iterations/   Research, decisions and the history of how t
 
 ## Limitations
 
-- Dynamic analysis needs your own VirtualBox or VMware VM and the agent (VMware support is tested with a fake `vmrun`, not yet on a real VMware); nothing clicks inside documents yet, so Office files and click-triggered PDFs are often inconclusive, and the 63 behaviour rules are checked with synthetic events, not yet against a broad set of real samples.
+- Dynamic analysis needs your own VirtualBox or VMware VM and the agent (a full job has been run on both; the automated VMware tests use a fake `vmrun`); nothing clicks inside documents yet, so Office files and click-triggered PDFs are often inconclusive, and the 63 behaviour rules are checked with synthetic events, not yet against a broad set of real samples.
 - The Gmail extension uses Gmail's web endpoints, not the official Gmail API.
 - The Meta test number is limited to verified test recipients. Reply delivery depends on the sender's Meta account status and a valid access token. Big (25 MB) files are analysed one at a time on the free Render plan.
 
