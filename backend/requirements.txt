@@ -2,7 +2,7 @@
 #   uv pip compile requirements.txt --python-version 3.11.5 --python-platform linux -o requirements.lock
 # The server image and CI install requirements.lock (every package pinned); this file is the readable list.
 
-fastapi==0.165.0
+fastapi==0.165.2
 uvicorn[standard]==0.55.0
 python-multipart==0.0.34
 python-dotenv==1.2.4
